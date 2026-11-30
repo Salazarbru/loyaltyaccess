@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Mi tarjeta | LoyaltyAccess</title>
+  <style>
+    :root {color-scheme:light;--acento:#6d28d9;--fondo:#f7f5ff;--texto:#292439}
+    * {box-sizing:border-box}body{margin:0;background:var(--fondo);font-family:system-ui,Arial,sans-serif;color:var(--texto)}
+    main{max-width:500px;margin:24px auto;padding:22px;background:#fff;border-radius:22px;box-shadow:0 8px 32px #2b16551a}
+    header{text-align:center}h1{color:var(--acento);margin:8px 0}p{line-height:1.5}.muted{color:#655d76}
+    #qr{display:flex;justify-content:center;margin:20px auto;padding:12px;background:white;max-width:250px}
+    #qr img,#qr canvas{max-width:100%;height:auto}#qrTexto{text-align:center;overflow-wrap:anywhere;font-size:.85rem}
+    .saldo{background:#f1eafa;border-radius:14px;padding:18px;text-align:center;margin:18px 0}
+    .saldo strong{display:block;font-size:2.3rem;color:var(--acento)}h2{font-size:1.15rem;margin:25px 0 10px}
+    ul{padding:0;list-style:none}li{border:1px solid #e7ddfa;border-radius:11px;padding:12px;margin:8px 0}
+    .ok{font-weight:650;color:#17663a}.off{font-size:.9rem;color:#655d76}
+    progress{width:100%;height:17px;accent-color:var(--acento)}
+    #mensaje{font-weight:600;text-align:center;padding:22px 0}
+    @media(max-width:540px){main{margin:0;min-height:100dvh;border-radius:0;padding:20px 16px}}
+  </style>
+</head>
+<body><main>
+  <p id="mensaje" role="status">Cargando tarjeta...</p>
+  <div id="contenido" hidden>
+    <header><p class="muted" id="negocio"></p><h1 id="programa"></h1><p>Tu tarjeta digital</p></header>
+    <div id="qr" aria-label="Código QR de la tarjeta"></div>
+    <p id="qrTexto" class="muted"></p>
+    <section class="saldo"><span>Saldo disponible</span><strong id="saldo"></strong><span id="unidad"></span><p>Nivel: <b id="nivel"></b></p></section>
+    <section><h2>Premios disponibles</h2><ul id="premios"></ul></section>
+    <section id="avance" hidden><h2>Tu próximo premio</h2><p id="faltantes"></p><progress id="progreso" value="0" max="100"></progress></section>
+    <p class="muted">Tu saldo se actualiza al abrir o actualizar esta tarjeta.</p>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const codigo = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+  const mensaje = t => { $('mensaje').textContent=t; $('mensaje').hidden=false; $('contenido').hidden=true; };
+  async function cargar(){
+    try {
+      const r = await fetch('/api/tarjetas/'+encodeURIComponent(codigo),{cache:'no-store'});
+      if(r.status===404){ mensaje('Tarjeta no encontrada. Revisa el enlace e inténtalo de nuevo.'); return; }
+      if(!r.ok){ mensaje('No se pudo consultar tu tarjeta. Intenta de nuevo más tarde.'); return; }
+      const d = await r.json();
+      $('negocio').textContent=d.nombreNegocio;
+      $('programa').textContent=d.nombrePrograma;
+      $('saldo').textContent=d.saldo;
+      $('unidad').textContent=(d.unidad || 'PUNTOS').toLowerCase();
+      $('nivel').textContent=d.nivel;
+      $('qrTexto').textContent='Muestra este código al cajero';
+      if(typeof QRCode !== 'undefined'){
+        new QRCode($('qr'),{text:d.codigoQr,width:210,height:210,correctLevel:QRCode.CorrectLevel.M});
+      }else{$('qrTexto').textContent='No se pudo cargar el código QR. Actualiza la página o pide al cajero que busque tu código.';}
+      const lista=$('premios'); lista.replaceChildren();
+      const disponibles=(d.premios || []).filter(p=>p.disponible);
+      if(!disponibles.length){const li=document.createElement('li');li.textContent='Todavía no tienes premios disponibles.';lista.append(li);}
+      disponibles.forEach(p=>{const li=document.createElement('li'); const b=document.createElement('b');b.textContent=p.nombre;
+        const txt=document.createElement('span');txt.textContent=' · '+p.costo+' '+$('unidad').textContent; li.append(b,txt);lista.append(li);});
+      if(d.siguientePremio){
+        const p=d.siguientePremio;
+        $('avance').hidden=false;
+        const req=p.nivelMinimo ? ' · nivel mínimo: '+p.nivelMinimo : '';
+        $('faltantes').textContent=p.nombre+' — faltan '+p.faltantes+' '+$('unidad').textContent+req;
+        $('progreso').value=Math.min(100, Math.floor(d.saldo*100/p.costo));
+      }
+      $('mensaje').hidden=true; $('contenido').hidden=false;
+    }catch{mensaje('Error de conexión. Revisa tu internet y vuelve a intentarlo.');}
+  }
+  cargar();
+</script></body></html>
