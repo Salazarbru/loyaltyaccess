@@ -2,7 +2,7 @@
 
 **Periodo:** 24 de octubre al 3 de noviembre de 2026
 **Rama de trabajo:** `segunda-entrega`
-**Video:** pendiente (issue #56)
+[Video Segunda Entrega](https://youtu.be/MO43SxSPICg)
 
 Este documento resume cómo evolucionaron el producto y los requisitos desde la [primera entrega](primera%20entrega.md), con la evidencia de cada cambio.
 
