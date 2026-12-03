@@ -141,6 +141,67 @@ Segunda entrega:
 
 ---
 
+## 🚀 Cómo ejecutar el proyecto
+
+Requisito: **Java 21**. Si lo instalaste en `~/.local/jdk`, `scripts/ejecutar.sh` lo detecta solo.
+
+### Sin credenciales (base de datos en memoria)
+
+```bash
+scripts/ejecutar.sh --local
+```
+
+Páginas: `http://localhost:8080/tarjeta.html` (tarjeta del cliente) y `http://localhost:8080/mostrador.html` (mostrador).
+
+### Con Supabase
+
+Crea el archivo `~/.config/loyaltyaccess/env` (fuera del repositorio) con tus valores:
+
+```bash
+export SUPABASE_DB_URL="jdbc:postgresql://<host>:5432/postgres"
+export SUPABASE_DB_USER="<usuario>"
+export SUPABASE_DB_PASSWORD="<contraseña>"
+```
+
+Después ejecuta `scripts/ejecutar.sh`. Nunca subas ese archivo ni sus valores al repositorio.
+
+### Pruebas
+
+```bash
+sh ./mvnw test
+```
+
+La prueba de contexto completo solo corre cuando `SUPABASE_DB_URL` está definida.
+
+## 🔌 Endpoints principales
+
+> La autenticación de dueño y administrador (B05, B30) está pendiente. Hoy los endpoints siguen el mismo criterio abierto del resto de la API.
+
+| Área | Método | Ruta | Descripción |
+|---|---|---|---|
+| Negocios | `POST` | `/api/negocios` | Registrar un negocio |
+| Negocios | `GET` | `/api/negocios`, `/api/negocios/{id}` | Listar y consultar negocios |
+| Negocios | `PATCH` | `/api/negocios/{id}/suspender` | Suspender con motivo |
+| Negocios | `PATCH` | `/api/negocios/{id}/reactivar` | Reactivar |
+| Plantillas | `GET` `POST` `PUT` | `/api/plantillas`, `/api/plantillas/{id}` | Administrar plantillas |
+| Plantillas | `POST` | `/api/plantillas/configurar-regla` | Crear regla desde plantilla |
+| Programa | `GET` `PUT` | `/api/negocios/{id}/programa-lealtad` | Consultar y configurar el programa |
+| Premios | `GET` `POST` | `/api/negocios/{id}/premios/catalogo` | Listar y crear premios |
+| Premios | `PUT` | `/api/negocios/{id}/premios/catalogo/{premioId}` | Editar premio |
+| Premios | `PATCH` | `/api/negocios/{id}/premios/catalogo/{premioId}/estado` | Activar o desactivar premio |
+| Mostrador | `GET` | `/api/negocios/{id}/clientes/buscar?q=` | Identificar cliente por QR, código corto o teléfono |
+| Mostrador | `POST` | `/api/negocios/{id}/compras` | Registrar compra o visita (requiere `Idempotency-Key`) |
+| Mostrador | `GET` | `/api/negocios/{id}/premios/canjeables?q=` | Premios que el cliente puede canjear |
+| Mostrador | `POST` | `/api/negocios/{id}/canjes` | Canjear premio |
+| Mostrador | `POST` | `/api/negocios/{id}/premios/catalogo/canjes` | Canjear desde el catálogo |
+| Movimientos | `GET` | `/api/negocios/{id}/movimientos?tipo=&limite=` | Historial del negocio |
+| Movimientos | `POST` | `/api/negocios/{id}/movimientos/{movimientoId}/anulacion` | Revertir un canje con motivo |
+| Clientes | `GET` | `/api/negocios/{id}/clientes/frecuentes?dias=&limite=` | Clientes con más compras |
+| Clientes | `GET` | `/api/negocios/{id}/clientes/inactivos?dias=` | Clientes sin actividad |
+| Tarjeta | `GET` | `/tarjeta/{codigoCorto}`, `/api/tarjetas/{codigoCorto}` | Página y datos de la tarjeta del cliente |
+| Usuarios | `POST` | `/api/usuarios` | Crear usuario (dueño), con clave en hash |
+| Operador | `POST` | `/api/operador/acceso`, `/api/operador/salir` | Acceso y salida del operador |
+
 ## 👥 Equipo
 
 <div align="center">
