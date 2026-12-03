@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.loyaltyaccess.negocio.NegocioNoEncontradoException;
+import com.loyaltyaccess.negocio.NegocioSuspendidoException;
+
 import java.util.Map;
 
 @RestControllerAdvice
@@ -24,6 +27,20 @@ public class ApiErrorHandler {
         return ResponseEntity.status(ex.getStatusCode())
                 .cacheControl(CacheControl.noStore())
                 .body(Map.of("mensaje", mensaje));
+    }
+
+    @ExceptionHandler(NegocioNoEncontradoException.class)
+    public ResponseEntity<Map<String, String>> manejarNegocioNoEncontrado(NegocioNoEncontradoException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .cacheControl(CacheControl.noStore())
+                .body(Map.of("mensaje", "Negocio no encontrado"));
+    }
+
+    @ExceptionHandler(NegocioSuspendidoException.class)
+    public ResponseEntity<Map<String, String>> manejarNegocioNoActivo(NegocioSuspendidoException ex) {
+        return ResponseEntity.status(HttpStatus.LOCKED)
+                .cacheControl(CacheControl.noStore())
+                .body(Map.of("mensaje", "El negocio no está activo: pendiente de aprobación o suspendido"));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

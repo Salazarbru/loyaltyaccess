@@ -45,7 +45,7 @@ public class NegocioService {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre del negocio es obligatorio");
         }
-        Negocio negocio = new Negocio(nombre.trim(), giro, null, EstadoNegocio.ACTIVO, null);
+        Negocio negocio = new Negocio(nombre.trim(), giro, null, EstadoNegocio.PENDIENTE, null);
         return negocioRepository.save(negocio);
     }
 
@@ -85,6 +85,17 @@ public class NegocioService {
         if (negocio.getEstado() != EstadoNegocio.ACTIVO) {
             throw new NegocioSuspendidoException("negocio suspendido");
         }
+    }
+
+    /** Aprueba un negocio pendiente (RF24). Solo el administrador lo invoca. */
+    public RespuestaNegocio aprobar(Long id) {
+        Negocio negocio = obtenerEntidad(id);
+        if (negocio.getEstado() != EstadoNegocio.PENDIENTE) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "Solo se aprueban negocios pendientes");
+        }
+        negocio.activar();
+        return RespuestaNegocio.desdeEntidad(negocioRepository.save(negocio));
     }
 
     public Negocio obtenerEntidad(Long id) {

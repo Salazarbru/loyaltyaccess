@@ -61,6 +61,18 @@ public class NegocioController {
         }
     }
 
+    @PatchMapping("/{id}/aprobar")
+    public NegocioService.RespuestaNegocio aprobar(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Role", required = false) String rol
+    ) {
+        if (rol == null || !"ADMIN_PLATAFORMA".equals(rol.trim().toUpperCase())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Solo el administrador de la plataforma puede aprobar negocios");
+        }
+        return negocioService.aprobar(id);
+    }
+
     @PostMapping
     public ResponseEntity<NegocioService.RespuestaNegocio> crear(
             @RequestBody SolicitudCrearNegocio solicitud,

@@ -7,4 +7,6 @@ public interface MovimientoLealtadRepository extends JpaRepository<MovimientoLea
     Optional<MovimientoLealtad> findByNegocioIdAndId(Long negocioId, Long id);
     boolean existsByNegocioIdAndMovimientoOriginalId(Long negocioId, Long movimientoOriginalId);
     java.util.List<MovimientoLealtad> findByNegocioIdOrderByFechaDesc(Long negocioId);
+    Optional<MovimientoLealtad> findFirstByNegocioIdAndTarjetaIdAndTipoOrderByFechaDesc(
+            Long negocioId, Long tarjetaId, String tipo);
 }

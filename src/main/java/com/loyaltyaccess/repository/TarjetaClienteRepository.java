@@ -16,5 +16,8 @@ public interface TarjetaClienteRepository extends JpaRepository<TarjetaCliente, 
     Optional<TarjetaCliente> findByNegocioIdAndCodigoQr(Long negocioId, String codigoQr);
     Optional<TarjetaCliente> findByNegocioIdAndCodigoCorto(Long negocioId, String codigoCorto);
     java.util.List<TarjetaCliente> findByNegocioId(Long negocioId);
+    boolean existsByNegocioIdAndTelefono(Long negocioId, String telefono);
+    boolean existsByCodigoCorto(String codigoCorto);
+    boolean existsByCodigoQr(String codigoQr);
     Optional<TarjetaCliente> findFirstByNegocioIdAndTelefono(Long negocioId, String telefono);
 }
