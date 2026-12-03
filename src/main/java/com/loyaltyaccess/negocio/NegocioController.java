@@ -26,9 +26,12 @@ public class NegocioController {
     public record SolicitudSuspension(String motivo) {}
 
     private final NegocioService negocioService;
+    private final com.loyaltyaccess.service.AutenticacionProvisionalService auth;
 
-    public NegocioController(NegocioService negocioService) {
+    public NegocioController(NegocioService negocioService,
+            com.loyaltyaccess.service.AutenticacionProvisionalService auth) {
         this.negocioService = negocioService;
+        this.auth = auth;
     }
 
     private void exigirAdmin(String rolHeader) {
@@ -64,9 +67,9 @@ public class NegocioController {
     @PatchMapping("/{id}/aprobar")
     public NegocioService.RespuestaNegocio aprobar(
             @PathVariable Long id,
-            @RequestHeader(value = "X-User-Role", required = false) String rol
+            @RequestHeader(value = "X-Operador-Token", required = false) String token
     ) {
-        if (rol == null || !"ADMIN_PLATAFORMA".equals(rol.trim().toUpperCase())) {
+        if (!auth.esAdmin(token)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Solo el administrador de la plataforma puede aprobar negocios");
         }
@@ -75,10 +78,8 @@ public class NegocioController {
 
     @PostMapping
     public ResponseEntity<NegocioService.RespuestaNegocio> crear(
-            @RequestBody SolicitudCrearNegocio solicitud,
-            @RequestHeader(value = "X-User-Role", required = false) String rol
+            @RequestBody SolicitudCrearNegocio solicitud
     ) {
-        exigirRolOperativo(rol);
 
         if (solicitud == null) {
             throw new IllegalArgumentException("La solicitud es obligatoria");
@@ -95,18 +96,18 @@ public class NegocioController {
 
     @GetMapping
     public List<NegocioService.RespuestaNegocio> listar(
-            @RequestHeader(value = "X-User-Role", required = false) String rol
+            @RequestHeader(value = "X-Operador-Token", required = false) String token
     ) {
-        exigirRolOperativo(rol);
+        exigirRolOperativo(auth.rolDe(token));
         return negocioService.listar();
     }
 
     @GetMapping("/{id}")
     public NegocioService.RespuestaNegocio consultar(
             @PathVariable Long id,
-            @RequestHeader(value = "X-User-Role", required = false) String rol
+            @RequestHeader(value = "X-Operador-Token", required = false) String token
     ) {
-        exigirRolOperativo(rol);
+        exigirRolOperativo(auth.rolDe(token));
         return negocioService.consultar(id);
     }
 
@@ -114,9 +115,9 @@ public class NegocioController {
     public NegocioService.RespuestaNegocio suspenderNegocio(
             @PathVariable Long id,
             @RequestBody(required = false) SolicitudSuspension solicitud,
-            @RequestHeader(value = "X-User-Role", required = false) String rol
+            @RequestHeader(value = "X-Operador-Token", required = false) String token
     ) {
-        exigirAdmin(rol);
+        exigirAdmin(auth.rolDe(token));
 
         String motivo = solicitud != null ? solicitud.motivo() : null;
 
@@ -126,9 +127,9 @@ public class NegocioController {
     @PatchMapping("/{id}/reactivar")
     public NegocioService.RespuestaNegocio reactivarNegocio(
             @PathVariable Long id,
-            @RequestHeader(value = "X-User-Role", required = false) String rol
+            @RequestHeader(value = "X-Operador-Token", required = false) String token
     ) {
-        exigirAdmin(rol);
+        exigirAdmin(auth.rolDe(token));
         return negocioService.reactivarNegocio(id);
     }
 

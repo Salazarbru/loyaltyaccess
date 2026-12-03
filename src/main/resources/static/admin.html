@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoyaltyAccess · Administración de la plataforma</title>
+<style>
+  :root { --p:#0f766e; --bg:#f4f7f6; --card:#fff; --txt:#1b2421; --mut:#5d6b67; --ok:#047857; --err:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--txt); }
+  header { background:var(--p); color:#fff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:18px; margin:0; }
+  main { max-width:960px; margin:0 auto; padding:16px; display:grid; gap:14px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { font-size:16px; margin:0 0 10px; }
+  label { display:block; font-size:13px; color:var(--mut); margin:8px 0 4px; }
+  input { width:100%; padding:9px 10px; border:1px solid #cfdcd8; border-radius:8px; font-size:15px; }
+  button { background:var(--p); color:#fff; border:0; border-radius:8px; padding:8px 12px; font-size:14px; cursor:pointer; margin:2px; }
+  button.sec { background:#e3f1ee; color:var(--p); }
+  button.peligro { background:#fde8e8; color:var(--err); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid #eee; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .msg { margin-top:8px; font-size:14px; min-height:18px; }
+  .ok { color:var(--ok); } .err { color:var(--err); }
+  .oculto { display:none; } .mut { color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LoyaltyAccess · Administración</h1>
+  <button id="salir" class="sec oculto" onclick="salir()">Cerrar sesión</button>
+</header>
+
+<main>
+  <section id="login" class="card">
+    <h2>Iniciar sesión de administrador</h2>
+    <div class="row">
+      <div><label for="l-clave">Clave de administrador</label><input id="l-clave" type="password"></div>
+    </div>
+    <button onclick="entrar()">Entrar</button>
+    <div id="l-msg" class="msg err"></div>
+  </section>
+
+  <section id="panel" class="card oculto">
+    <h2>Negocios</h2>
+    <p class="mut">Aprueba negocios pendientes, y suspende o reactiva los que tengan actividad sospechosa.</p>
+    <table><thead><tr><th>ID</th><th>Negocio</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="n-lista"></tbody></table>
+    <div id="n-msg" class="msg"></div>
+  </section>
+</main>
+
+<script>
+let token = sessionStorage.getItem('admin-token');
+
+function mostrar(activa) {
+  document.getElementById('login').classList.toggle('oculto', activa);
+  document.getElementById('panel').classList.toggle('oculto', !activa);
+  document.getElementById('salir').classList.toggle('oculto', !activa);
+  if (activa) cargarNegocios();
+}
+
+function msg(id, texto, ok) {
+  const el = document.getElementById(id);
+  el.textContent = texto; el.className = 'msg ' + (ok ? 'ok' : 'err');
+}
+
+async function api(ruta, opciones = {}) {
+  const r = await fetch(ruta, { ...opciones, headers: { 'Content-Type': 'application/json', 'X-Operador-Token': token || '' } });
+  let cuerpo = null;
+  try { cuerpo = await r.json(); } catch (_) {}
+  if (r.status === 401) { salir(); }
+  if (!r.ok) throw new Error((cuerpo && (cuerpo.mensaje || cuerpo.message)) || ('Error ' + r.status));
+  return cuerpo;
+}
+
+async function entrar() {
+  try {
+    const r = await fetch('/api/operador/acceso', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo: 'ADMIN', secreto: document.getElementById('l-clave').value })
+    });
+    if (!r.ok) throw new Error('Clave incorrecta o acceso bloqueado temporalmente');
+    token = (await r.json()).token;
+    sessionStorage.setItem('admin-token', token);
+    document.getElementById('l-clave').value = '';
+    mostrar(true);
+  } catch (e) { msg('l-msg', e.message, false); }
+}
+
+async function salir() {
+  try { await fetch('/api/operador/salir', { method: 'POST', headers: { 'X-Operador-Token': token || '' } }); } catch (_) {}
+  token = null; sessionStorage.removeItem('admin-token'); mostrar(false);
+}
+
+async function cargarNegocios() {
+  const tbody = document.getElementById('n-lista');
+  tbody.textContent = '';
+  try {
+    const negocios = await api('/api/negocios');
+    negocios.forEach(n => {
+      const tr = document.createElement('tr');
+      [n.id, n.nombre, n.estado].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      const td = document.createElement('td');
+      if (n.estado === 'PENDIENTE') td.appendChild(boton('Aprobar', 'sec', () => accion(n.id, 'aprobar')));
+      if (n.estado === 'ACTIVO') td.appendChild(boton('Suspender', 'peligro', () => suspender(n.id)));
+      if (n.estado === 'SUSPENDIDO') td.appendChild(boton('Reactivar', 'sec', () => accion(n.id, 'reactivar')));
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    });
+  } catch (e) { msg('n-msg', e.message, false); }
+}
+
+function boton(texto, clase, fn) {
+  const b = document.createElement('button'); b.textContent = texto; b.className = clase; b.onclick = fn; return b;
+}
+
+async function accion(id, verbo) {
+  try {
+    await api('/api/negocios/' + id + '/' + verbo, { method: 'PATCH' });
+    msg('n-msg', 'Negocio actualizado.', true); cargarNegocios();
+  } catch (e) { msg('n-msg', e.message, false); }
+}
+
+async function suspender(id) {
+  const motivo = prompt('Motivo de la suspensión (obligatorio):');
+  if (!motivo || !motivo.trim()) { msg('n-msg', 'La suspensión necesita un motivo.', false); return; }
+  try {
+    await api('/api/negocios/' + id + '/suspender', { method: 'PATCH', body: JSON.stringify({ motivo }) });
+    msg('n-msg', 'Negocio suspendido.', true); cargarNegocios();
+  } catch (e) { msg('n-msg', e.message, false); }
+}
+
+mostrar(!!token);
+</script>
+</body>
+</html>

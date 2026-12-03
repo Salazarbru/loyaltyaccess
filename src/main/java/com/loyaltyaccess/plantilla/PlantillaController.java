@@ -24,6 +24,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/plantillas")
 public class PlantillaController {
+    private final com.loyaltyaccess.service.AutenticacionProvisionalService auth;
 
     public record SolicitudPlantilla(
             String codigo,
@@ -44,7 +45,9 @@ public class PlantillaController {
     private final PlantillaRepository plantillaRepository;
     private final FabricaReglas fabricaReglas;
 
-    public PlantillaController(PlantillaRepository plantillaRepository, FabricaReglas fabricaReglas) {
+    public PlantillaController(PlantillaRepository plantillaRepository, FabricaReglas fabricaReglas,
+            com.loyaltyaccess.service.AutenticacionProvisionalService auth) {
+        this.auth = auth;
         this.plantillaRepository = plantillaRepository;
         this.fabricaReglas = fabricaReglas;
     }
@@ -71,17 +74,17 @@ public class PlantillaController {
     }
 
     @GetMapping
-    public List<Plantilla> listar(@RequestHeader(value = "X-User-Role", required = false) String rol) {
-        exigirDuenoOAdmin(rol);
+    public List<Plantilla> listar(@RequestHeader(value = "X-Operador-Token", required = false) String token) {
+        exigirDuenoOAdmin(auth.rolDe(token));
         return plantillaRepository.findAll();
     }
 
     @GetMapping("/{codigo}")
     public Plantilla obtenerPorCodigo(
             @PathVariable String codigo,
-            @RequestHeader(value = "X-User-Role", required = false) String rol
+            @RequestHeader(value = "X-Operador-Token", required = false) String token
     ) {
-        exigirDuenoOAdmin(rol);
+        exigirDuenoOAdmin(auth.rolDe(token));
         return plantillaRepository.findByCodigoIgnoreCase(codigo)
                 .orElseThrow(() -> new PlantillaNoEncontradaException("Plantilla no encontrada: " + codigo));
     }
@@ -89,9 +92,9 @@ public class PlantillaController {
     @PostMapping
     public ResponseEntity<Plantilla> crear(
             @Valid @RequestBody SolicitudPlantilla solicitud,
-            @RequestHeader(value = "X-User-Role", required = false) String rol
+            @RequestHeader(value = "X-Operador-Token", required = false) String token
     ) {
-        exigirAdmin(rol);
+        exigirAdmin(auth.rolDe(token));
         Plantilla nueva = new Plantilla(
                 solicitud.codigo(),
                 solicitud.nombre(),
@@ -107,9 +110,9 @@ public class PlantillaController {
     public Plantilla actualizar(
             @PathVariable Long id,
             @Valid @RequestBody SolicitudPlantilla solicitud,
-            @RequestHeader(value = "X-User-Role", required = false) String rol
+            @RequestHeader(value = "X-Operador-Token", required = false) String token
     ) {
-        exigirAdmin(rol);
+        exigirAdmin(auth.rolDe(token));
         Plantilla existente = plantillaRepository.findById(id)
                 .orElseThrow(() -> new PlantillaNoEncontradaException("Plantilla no encontrada con id: " + id));
 
@@ -134,9 +137,9 @@ public class PlantillaController {
     @PostMapping("/configurar-regla")
     public Map<String, Object> configurarReglaDesdePlantilla(
             @RequestBody SolicitudAplicarPlantilla solicitud,
-            @RequestHeader(value = "X-User-Role", required = false) String rol
+            @RequestHeader(value = "X-Operador-Token", required = false) String token
     ) {
-        exigirDuenoOAdmin(rol);
+        exigirDuenoOAdmin(auth.rolDe(token));
         Plantilla base = plantillaRepository.findByCodigoIgnoreCase(solicitud.codigoPlantilla())
                 .orElseThrow(() -> new PlantillaNoEncontradaException("Plantilla no encontrada: " + solicitud.codigoPlantilla()));
 

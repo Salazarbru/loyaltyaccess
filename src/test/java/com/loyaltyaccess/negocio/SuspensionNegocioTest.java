@@ -1,6 +1,7 @@
 
 package com.loyaltyaccess.negocio;
 
+import com.loyaltyaccess.TokensDePrueba;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SuspensionNegocioTest {
+    private String adminToken, duenoToken, cajeroToken;
 
     private List<Negocio> negocios;
     private AtomicLong secuencia;
@@ -62,7 +64,11 @@ class SuspensionNegocioTest {
         );
 
         service = new NegocioService(repositoryStub);
-        controller = new NegocioController(service);
+        var auth = com.loyaltyaccess.TokensDePrueba.auth();
+        adminToken = com.loyaltyaccess.TokensDePrueba.admin(auth);
+        duenoToken = com.loyaltyaccess.TokensDePrueba.dueno(auth);
+        cajeroToken = com.loyaltyaccess.TokensDePrueba.cajero(auth);
+        controller = new NegocioController(service, auth);
     }
 
     @Test
@@ -87,7 +93,7 @@ class SuspensionNegocioTest {
                         new NegocioController.SolicitudSuspension(
                                 "Múltiples registros atípicos"
                         ),
-                        "ADMIN_PLATAFORMA"
+                        adminToken
                 );
 
         assertEquals(EstadoNegocio.SUSPENDIDO, suspendido.estado());
@@ -98,8 +104,8 @@ class SuspensionNegocioTest {
         );
 
         // Dueño y cajero pueden consultar el estado del negocio.
-        assertTrue(controller.consultar(id, "DUENO").suspendido());
-        assertTrue(controller.consultar(id, "CAJERO").suspendido());
+        assertTrue(controller.consultar(id, duenoToken).suspendido());
+        assertTrue(controller.consultar(id, cajeroToken).suspendido());
 
         // Un negocio suspendido no permite realizar operaciones.
         NegocioSuspendidoException bloqueado = assertThrows(
@@ -111,7 +117,7 @@ class SuspensionNegocioTest {
 
         // El administrador reactiva el negocio.
         NegocioService.RespuestaNegocio reactivado =
-                controller.reactivarNegocio(id, "ADMIN_PLATAFORMA");
+                controller.reactivarNegocio(id, adminToken);
 
         assertEquals(EstadoNegocio.ACTIVO, reactivado.estado());
         assertFalse(reactivado.suspendido());
@@ -131,7 +137,7 @@ class SuspensionNegocioTest {
                 () -> controller.suspenderNegocio(
                         id,
                         new NegocioController.SolicitudSuspension("Prueba"),
-                        "DUENO"
+                        duenoToken
                 )
         );
 
@@ -140,7 +146,7 @@ class SuspensionNegocioTest {
         // El cajero no puede reactivar.
         ResponseStatusException exCajero = assertThrows(
                 ResponseStatusException.class,
-                () -> controller.reactivarNegocio(id, "CAJERO")
+                () -> controller.reactivarNegocio(id, cajeroToken)
         );
 
         assertEquals(HttpStatus.FORBIDDEN, exCajero.getStatusCode());
@@ -171,7 +177,7 @@ class SuspensionNegocioTest {
                 () -> controller.suspenderNegocio(
                         creado.getId(),
                         new NegocioController.SolicitudSuspension(" "),
-                        "ADMIN_PLATAFORMA"
+                        adminToken
                 )
         );
     }
