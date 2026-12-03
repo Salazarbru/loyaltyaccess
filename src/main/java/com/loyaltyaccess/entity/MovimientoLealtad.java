@@ -28,6 +28,18 @@ public class MovimientoLealtad extends Movimiento {
     @Column(name = "saldo_resultante", nullable = false)
     private Long saldoResultante;
 
+    // Solo en ANULACION: canje original que se revierte y motivo registrado.
+    @Column(name = "movimiento_original_id")
+    private Long movimientoOriginalId;
+
+    @Column(length = 200)
+    private String motivo;
+
+    public Long getMovimientoOriginalId() { return movimientoOriginalId; }
+    public void setMovimientoOriginalId(Long movimientoOriginalId) { this.movimientoOriginalId = movimientoOriginalId; }
+    public String getMotivo() { return motivo; }
+    public void setMotivo(String motivo) { this.motivo = motivo; }
+
     public Long getNegocioId() {
         return negocioId;
     }
