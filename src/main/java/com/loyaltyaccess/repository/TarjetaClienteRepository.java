@@ -15,5 +15,6 @@ public interface TarjetaClienteRepository extends JpaRepository<TarjetaCliente, 
     Optional<TarjetaCliente> bloquear(@Param("negocioId") Long negocioId, @Param("tarjetaId") Long tarjetaId);
     Optional<TarjetaCliente> findByNegocioIdAndCodigoQr(Long negocioId, String codigoQr);
     Optional<TarjetaCliente> findByNegocioIdAndCodigoCorto(Long negocioId, String codigoCorto);
+    java.util.List<TarjetaCliente> findByNegocioId(Long negocioId);
     Optional<TarjetaCliente> findFirstByNegocioIdAndTelefono(Long negocioId, String telefono);
 }
