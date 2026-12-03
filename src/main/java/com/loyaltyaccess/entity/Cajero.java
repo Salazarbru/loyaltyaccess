@@ -22,4 +22,7 @@ public class Cajero extends Operador {
 
     @Column(nullable = false)
     private boolean activo = true;
+
+    @Column(name = "negocio_id")
+    private Long negocioId;
 }

@@ -48,6 +48,7 @@ public class OperacionMostradorService {
             return new OperacionResponse("Compra registrada anteriormente", m.getSaldoResultante(),
                     m.getUnidades(), programa.getTipo().name());
         }
+        verificarIntervalo(negocioId, tarjeta, programa);
         long ganados;
         if (programa.getTipo() == com.loyaltyaccess.entity.TipoAcumulacion.SELLOS) ganados = 1;
         else {
@@ -112,9 +113,21 @@ public class OperacionMostradorService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta clave de idempotencia válida");
         }
     }
+    /** Antifraude (RF18): no se acepta otra compra de la misma tarjeta dentro del intervalo configurado, en horas. */
+    private void verificarIntervalo(Long negocioId, TarjetaCliente tarjeta, ProgramaLealtad programa) {
+        int horas = programa.getIntervaloMinVisitas();
+        if (horas <= 0) return;
+        movimientos.findFirstByNegocioIdAndTarjetaIdAndTipoOrderByFechaDesc(negocioId, tarjeta.getId(), "COMPRA")
+            .filter(m -> m.getFecha().plus(java.time.Duration.ofHours(horas)).isAfter(java.time.Instant.now()))
+            .ifPresent(m -> {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya hay una compra registrada hace menos de " + horas + " hora(s)");
+            });
+    }
+
     private void verificarActivo(ProgramaLealtad programa) {
-        if (negocios.findById(programa.getNegocioId()).map(com.loyaltyaccess.negocio.Negocio::isSuspendido).orElse(false)) throw new ResponseStatusException(HttpStatus.LOCKED,
-            "El negocio está suspendido. No se permiten operaciones");
+        if (negocios.findById(programa.getNegocioId()).map(n -> n.getEstado() != com.loyaltyaccess.negocio.EstadoNegocio.ACTIVO).orElse(false)) throw new ResponseStatusException(HttpStatus.LOCKED,
+            "El negocio no está activo: pendiente de aprobación o suspendido");
     }
     private ResponseStatusException conflictoClave() {
         return new ResponseStatusException(HttpStatus.CONFLICT, "Clave de idempotencia usada en otra operación");

@@ -70,6 +70,9 @@ class SuspensionNegocioTest {
         Negocio creado = service.crear("Café Mérida", "Cafetería");
         Long id = creado.getId();
 
+        // Un negocio nuevo queda pendiente (B06): el administrador lo aprueba antes de operar.
+        service.aprobar(id);
+
         // El negocio activo permite realizar operaciones.
         service.validarOperacionActiva(id);
 

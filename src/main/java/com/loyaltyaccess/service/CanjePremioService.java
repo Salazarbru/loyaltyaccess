@@ -64,7 +64,7 @@ public class CanjePremioService {
 
         ProgramaLealtad programa = tarjetaDigital.programa(negocioId);
 
-        if (negocios.findById(programa.getNegocioId()).map(com.loyaltyaccess.negocio.Negocio::isSuspendido).orElse(false)) {
+        if (negocios.findById(programa.getNegocioId()).map(n -> n.getEstado() != com.loyaltyaccess.negocio.EstadoNegocio.ACTIVO).orElse(false)) {
             throw new ResponseStatusException(
                 HttpStatus.LOCKED,
                 "El negocio está suspendido. No se permiten operaciones");
