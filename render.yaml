@@ -1,0 +1,19 @@
+# Blueprint de Render. Los valores secretos NO van aquí: se llenan en el panel de Render
+# (Environment) con sync: false. Ver docs/operacion/despliegue-render.md.
+services:
+  - type: web
+    name: loyaltyaccess
+    runtime: docker
+    plan: free
+    healthCheckPath: /dueno.html
+    envVars:
+      - key: SUPABASE_DB_URL
+        sync: false
+      - key: SUPABASE_DB_USER
+        sync: false
+      - key: SUPABASE_DB_PASSWORD
+        sync: false
+      - key: LOYALTY_AUTH_ADMIN
+        sync: false
+      - key: LOYALTY_AUTH_DUENOS
+        sync: false

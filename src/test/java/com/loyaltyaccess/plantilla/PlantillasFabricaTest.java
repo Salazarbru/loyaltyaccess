@@ -1,5 +1,6 @@
 package com.loyaltyaccess.plantilla;
 
+import com.loyaltyaccess.TokensDePrueba;
 import com.loyaltyaccess.regla.ReglaAcumulacion;
 import com.loyaltyaccess.regla.ReglaPorVisita;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlantillasFabricaTest {
+    private String adminToken, duenoToken;
 
     private List<Plantilla> almacenamiento;
     private AtomicLong secuencia;
@@ -77,7 +79,10 @@ class PlantillasFabricaTest {
         );
 
         fabricaReglas = new FabricaReglas(repositoryStub, new ObjectMapper());
-        controller = new PlantillaController(repositoryStub, fabricaReglas);
+        var auth = com.loyaltyaccess.TokensDePrueba.auth();
+    adminToken = com.loyaltyaccess.TokensDePrueba.admin(auth);
+    duenoToken = com.loyaltyaccess.TokensDePrueba.dueno(auth);
+    controller = new PlantillaController(repositoryStub, fabricaReglas, auth);
     }
 
     @Test
@@ -91,7 +96,7 @@ class PlantillasFabricaTest {
 
     @Test
     void duenoPuedeListarPeroRecibe403AlCrearOModificar() {
-        List<Plantilla> lista = controller.listar("DUENO");
+        List<Plantilla> lista = controller.listar(duenoToken);
         assertEquals(2, lista.size());
         assertTrue(lista.stream().anyMatch(p -> p.getNombre().equals("Café: 1 sello por visita")));
         assertTrue(lista.stream().anyMatch(p -> p.getNombre().equals("Tienda: 1 punto por cada $10")));
@@ -99,13 +104,13 @@ class PlantillasFabricaTest {
         ResponseStatusException exCrear = assertThrows(ResponseStatusException.class, () ->
                 controller.crear(new PlantillaController.SolicitudPlantilla(
                         "GYM_VISITA", "Gimnasio", TipoReglaPlantilla.VISITA,
-                        "{\"sellosPorVisita\":1,\"metaSellos\":12}", true), "DUENO")
+                        "{\"sellosPorVisita\":1,\"metaSellos\":12}", true), duenoToken)
         );
         assertEquals(HttpStatus.FORBIDDEN, exCrear.getStatusCode());
 
         ResponseStatusException exEditar = assertThrows(ResponseStatusException.class, () ->
                 controller.actualizar(1L, new PlantillaController.SolicitudPlantilla(
-                        null, "Nuevo nombre", null, null, null), "DUENO")
+                        null, "Nuevo nombre", null, null, null), duenoToken)
         );
         assertEquals(HttpStatus.FORBIDDEN, exEditar.getStatusCode());
     }
@@ -114,13 +119,13 @@ class PlantillasFabricaTest {
     void adminPuedeCrearYModificarPlantilla() {
         var creada = controller.crear(new PlantillaController.SolicitudPlantilla(
                 "PANADERIA_SELLOS", "Panadería: 1 sello por visita", TipoReglaPlantilla.VISITA,
-                "{\"sellosPorVisita\":1,\"metaSellos\":8}", true), "ADMIN_PLATAFORMA");
+                "{\"sellosPorVisita\":1,\"metaSellos\":8}", true), adminToken);
         assertEquals(HttpStatus.CREATED, creada.getStatusCode());
 
         Plantilla editada = controller.actualizar(creada.getBody().getId(),
                 new PlantillaController.SolicitudPlantilla(
                         null, "Panadería: meta 6 sellos", null,
-                        "{\"sellosPorVisita\":1,\"metaSellos\":6}", true), "ADMIN_PLATAFORMA");
+                        "{\"sellosPorVisita\":1,\"metaSellos\":6}", true), adminToken);
         assertEquals("Panadería: meta 6 sellos", editada.getNombre());
     }
 

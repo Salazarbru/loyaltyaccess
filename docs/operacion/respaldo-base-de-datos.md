@@ -38,3 +38,14 @@ pg_restore --clean --if-exists --no-owner --dbname="<cadena-de-conexion-psql>" r
 
 ## Acceso
 Quién puede exportar o restaurar: quien tenga acceso al proyecto de Supabase. Las credenciales se comparten solo por un gestor de contraseñas, nunca por GitHub ni por el chat.
+
+## Registro de respaldos
+
+| Fecha | Archivo | Tamaño | Resultado |
+|---|---|---|---|
+| 2026-12-03 10:31 | `loyaltyaccess-20261203-1030.dump` | 305 KB | Exportación correcta con `pg_dump` 19.0 (servidor PostgreSQL 17). `pg_restore --list` lee el archivo: 41 tablas con datos; en `public` solo `usuarios`. |
+
+- El archivo se guarda fuera del repositorio, con permisos solo para su dueño. Contiene datos de autenticación de Supabase: no se comparte.
+- **Restauración: no probada.** Restaurar sobre la base compartida la sobrescribiría. Para probarla se necesita un proyecto de Supabase separado.
+- Las tablas de la aplicación (`negocios`, `tarjetas_cliente`, etc.) aún no existen en la base en el momento del respaldo: se crean en el primer arranque de la aplicación.
+

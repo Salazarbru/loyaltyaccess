@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoyaltyAccess · Panel del dueño</title>
+<style>
+  :root { --p:#6d28d9; --bg:#f6f5fb; --card:#fff; --txt:#1f1d2b; --mut:#6b6880; --ok:#047857; --err:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--txt); }
+  header { background:var(--p); color:#fff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:18px; margin:0; }
+  main { max-width:960px; margin:0 auto; padding:16px; display:grid; gap:14px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { font-size:16px; margin:0 0 10px; }
+  label { display:block; font-size:13px; color:var(--mut); margin:8px 0 4px; }
+  input, select { width:100%; padding:9px 10px; border:1px solid #d6d3e3; border-radius:8px; font-size:15px; }
+  button { background:var(--p); color:#fff; border:0; border-radius:8px; padding:9px 14px; font-size:14px; cursor:pointer; margin-top:10px; }
+  button.sec { background:#eee9fb; color:var(--p); }
+  button.peligro { background:#fde8e8; color:var(--err); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid #eee; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .msg { margin-top:8px; font-size:14px; min-height:18px; }
+  .ok { color:var(--ok); } .err { color:var(--err); }
+  .oculto { display:none; }
+  .mut { color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LoyaltyAccess · Panel del dueño</h1>
+  <button id="salir" class="sec oculto" onclick="salir()">Cerrar sesión</button>
+</header>
+
+<main>
+  <section id="login" class="card">
+    <h2>Iniciar sesión</h2>
+    <p class="mut">Usa el ID de tu negocio, tu correo y tu clave de dueño.</p>
+    <div class="row">
+      <div><label for="l-negocio">ID del negocio</label><input id="l-negocio" type="number" min="1"></div>
+      <div><label for="l-correo">Correo</label><input id="l-correo" type="email"></div>
+      <div><label for="l-clave">Clave</label><input id="l-clave" type="password"></div>
+    </div>
+    <button onclick="entrar()">Entrar</button>
+    <div id="l-msg" class="msg err"></div>
+  </section>
+
+  <div id="panel" class="oculto" style="display:grid; gap:14px;">
+
+    <section class="card">
+      <h2>Programa de lealtad</h2>
+      <div class="row">
+        <div><label>Nombre del programa</label><input id="p-nombre"></div>
+        <div><label>Tipo</label>
+          <select id="p-tipo" onchange="ajustarTipo()"><option value="PUNTOS">Puntos</option><option value="SELLOS">Sellos</option></select></div>
+        <div><label>Vigencia (meses)</label><input id="p-vigencia" type="number" min="1" value="12"></div>
+        <div><label>Intervalo mínimo entre compras (horas)</label><input id="p-intervalo" type="number" min="1" value="1"></div>
+      </div>
+      <div class="row" id="p-puntos">
+        <div><label>Pesos por punto</label><input id="p-monto" type="number" step="0.01" min="0.01" value="10"></div>
+        <div><label>Tope por compra</label><input id="p-tope" type="number" min="1" value="1000"></div>
+      </div>
+      <div class="row oculto" id="p-sellos">
+        <div><label>Sellos por visita</label><input id="p-sellos-visita" type="number" min="1" value="1"></div>
+        <div><label>Meta de sellos</label><input id="p-meta" type="number" min="1" value="10"></div>
+      </div>
+      <button onclick="guardarPrograma()">Guardar programa</button>
+      <div id="p-msg" class="msg"></div>
+    </section>
+
+    <section class="card">
+      <h2>Premios</h2>
+      <div class="row">
+        <div><label>Nombre</label><input id="pr-nombre"></div>
+        <div><label>Tipo</label>
+          <select id="pr-tipo" onchange="ajustarPremio()">
+            <option value="PRODUCTO">Producto gratis</option>
+            <option value="DESCUENTO_PORCENTAJE">Descuento %</option>
+            <option value="DESCUENTO_MONTO">Descuento en monto</option>
+          </select></div>
+        <div><label>Costo (puntos o sellos)</label><input id="pr-costo" type="number" min="1" value="10"></div>
+        <div><label>Existencias</label><input id="pr-existencias" type="number" min="0" value="100"></div>
+        <div id="pr-producto"><label>Producto</label><input id="pr-producto-txt"></div>
+        <div id="pr-porcentaje" class="oculto"><label>Porcentaje</label><input id="pr-porcentaje" type="number" step="0.01" min="0.01" max="100"></div>
+        <div id="pr-monto" class="oculto"><label>Monto</label><input id="pr-monto-txt" type="number" step="0.01" min="0.01"></div>
+      </div>
+      <button onclick="crearPremio()">Agregar premio</button>
+      <div id="pr-msg" class="msg"></div>
+      <table><thead><tr><th>Nombre</th><th>Tipo</th><th>Costo</th><th>Existencias</th></tr></thead><tbody id="pr-lista"></tbody></table>
+    </section>
+
+    <section class="card">
+      <h2>Cajeros</h2>
+      <div class="row">
+        <div><label>Nombre</label><input id="c-nombre"></div>
+        <div><label>PIN (4 a 6 dígitos)</label><input id="c-pin" inputmode="numeric" maxlength="6"></div>
+      </div>
+      <button onclick="crearCajero()">Agregar cajero</button>
+      <div id="c-msg" class="msg"></div>
+      <table><thead><tr><th>Nombre</th><th>Estado</th><th></th></tr></thead><tbody id="c-lista"></tbody></table>
+    </section>
+
+    <section class="card">
+      <h2>Historial de movimientos</h2>
+      <div class="row">
+        <div><label>Tipo</label>
+          <select id="h-tipo"><option value="">Todos</option><option>COMPRA</option><option>CANJE</option><option>ANULACION</option></select></div>
+        <div><label>Máximo de filas</label><input id="h-limite" type="number" min="1" max="200" value="50"></div>
+      </div>
+      <button class="sec" onclick="cargarHistorial()">Consultar</button>
+      <div id="h-msg" class="msg"></div>
+      <table><thead><tr><th>Fecha</th><th>Tipo</th><th>Unidades</th><th>Saldo</th><th></th></tr></thead><tbody id="h-lista"></tbody></table>
+    </section>
+
+    <section class="card">
+      <h2>Clientes</h2>
+      <div class="row">
+        <div><h3 style="font-size:14px;margin:0 0 6px">Frecuentes (últimos 30 días)</h3><table><tbody id="f-lista"></tbody></table></div>
+        <div><h3 style="font-size:14px;margin:0 0 6px">Inactivos (más de 60 días)</h3><table><tbody id="i-lista"></tbody></table></div>
+      </div>
+      <button class="sec" onclick="cargarClientes()">Actualizar</button>
+    </section>
+  </div>
+</main>
+
+<script>
+const API = '';
+let negocioId = null;
+let token = sessionStorage.getItem('dueno-token');
+negocioId = sessionStorage.getItem('dueno-negocio');
+
+function mostrarSesion(activa) {
+  document.getElementById('login').classList.toggle('oculto', activa);
+  document.getElementById('panel').classList.toggle('oculto', !activa);
+  document.getElementById('salir').classList.toggle('oculto', !activa);
+  if (activa) { cargarPrograma(); cargarPremios(); cargarCajeros(); cargarHistorial(); cargarClientes(); }
+}
+
+function ajustarPremio() {
+  const t = document.getElementById('pr-tipo').value;
+  document.getElementById('pr-producto').classList.toggle('oculto', t !== 'PRODUCTO');
+  document.getElementById('pr-porcentaje').classList.toggle('oculto', t !== 'DESCUENTO_PORCENTAJE');
+  document.getElementById('pr-monto').classList.toggle('oculto', t !== 'DESCUENTO_MONTO');
+}
+
+async function cargarPremios() {
+  const tbody = document.getElementById('pr-lista');
+  tbody.textContent = '';
+  try {
+    const premios = await api('/api/negocios/' + negocioId + '/premios/catalogo');
+    premios.forEach(p => {
+      const tr = document.createElement('tr');
+      [p.nombre, p.tipo, p.costoPuntos, p.existencias].forEach(v => {
+        const td = document.createElement('td'); td.textContent = v == null ? '' : v; tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  } catch (e) { msg('pr-msg', e.message, false); }
+}
+
+async function crearPremio() {
+  const tipo = document.getElementById('pr-tipo').value;
+  const cuerpo = {
+    tipo,
+    nombre: document.getElementById('pr-nombre').value.trim(),
+    costoPuntos: Number(document.getElementById('pr-costo').value),
+    existencias: Number(document.getElementById('pr-existencias').value),
+    producto: tipo === 'PRODUCTO' ? document.getElementById('pr-producto-txt').value.trim() : null,
+    porcentaje: tipo === 'DESCUENTO_PORCENTAJE' ? document.getElementById('pr-porcentaje').value : null,
+    monto: tipo === 'DESCUENTO_MONTO' ? document.getElementById('pr-monto-txt').value : null
+  };
+  try {
+    await api('/api/negocios/' + negocioId + '/premios/catalogo', { method: 'POST', body: JSON.stringify(cuerpo) });
+    document.getElementById('pr-nombre').value = '';
+    msg('pr-msg', 'Premio agregado.', true);
+    cargarPremios();
+  } catch (e) { msg('pr-msg', e.message, false); }
+}
+
+function msg(id, texto, ok) {
+  const el = document.getElementById(id);
+  el.textContent = texto;
+  el.className = 'msg ' + (ok ? 'ok' : 'err');
+}
+
+async function api(ruta, opciones = {}) {
+  const cabeceras = { 'Content-Type': 'application/json', 'X-Operador-Token': token || '' };
+  const r = await fetch(API + ruta, { ...opciones, headers: cabeceras });
+  let cuerpo = null;
+  try { cuerpo = await r.json(); } catch (_) { cuerpo = null; }
+  if (r.status === 401 || r.status === 403) {
+    if (r.status === 401) { salir(); }
+  }
+  if (!r.ok) {
+    const texto = (cuerpo && (cuerpo.mensaje || cuerpo.message)) || ('Error ' + r.status);
+    throw new Error(texto);
+  }
+  return cuerpo;
+}
+
+async function entrar() {
+  const id = Number(document.getElementById('l-negocio').value);
+  const correo = document.getElementById('l-correo').value.trim();
+  const clave = document.getElementById('l-clave').value;
+  try {
+    const r = await fetch(API + '/api/operador/acceso', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ negocioId: id, tipo: 'DUENO', correo, secreto: clave })
+    });
+    if (!r.ok) throw new Error('Datos incorrectos o acceso bloqueado temporalmente');
+    const datos = await r.json();
+    token = datos.token; negocioId = String(id);
+    sessionStorage.setItem('dueno-token', token);
+    sessionStorage.setItem('dueno-negocio', negocioId);
+    document.getElementById('l-clave').value = '';
+    mostrarSesion(true);
+  } catch (e) { msg('l-msg', e.message, false); }
+}
+
+async function salir() {
+  try { await fetch(API + '/api/operador/salir', { method: 'POST', headers: { 'X-Operador-Token': token || '' } }); } catch (_) {}
+  token = null; negocioId = null;
+  sessionStorage.removeItem('dueno-token'); sessionStorage.removeItem('dueno-negocio');
+  mostrarSesion(false);
+}
+
+function ajustarTipo() {
+  const puntos = document.getElementById('p-tipo').value === 'PUNTOS';
+  document.getElementById('p-puntos').classList.toggle('oculto', !puntos);
+  document.getElementById('p-sellos').classList.toggle('oculto', puntos);
+}
+
+async function cargarPrograma() {
+  try {
+    const p = await api('/api/negocios/' + negocioId + '/programa-lealtad');
+    document.getElementById('p-nombre').value = p.nombre || '';
+    document.getElementById('p-tipo').value = p.tipo || 'PUNTOS';
+    document.getElementById('p-vigencia').value = p.vigenciaMeses || 12;
+    document.getElementById('p-intervalo').value = p.intervaloMinVisitas || 1;
+    if (p.montoPorPunto) document.getElementById('p-monto').value = p.montoPorPunto;
+    if (p.topePorCompra) document.getElementById('p-tope').value = p.topePorCompra;
+    if (p.sellosPorVisita) document.getElementById('p-sellos-visita').value = p.sellosPorVisita;
+    if (p.metaSellos) document.getElementById('p-meta').value = p.metaSellos;
+    ajustarTipo();
+  } catch (e) { msg('p-msg', 'Aún no hay programa configurado: ' + e.message, false); ajustarTipo(); }
+}
+
+async function guardarPrograma() {
+  const tipo = document.getElementById('p-tipo').value;
+  const cuerpo = {
+    nombre: document.getElementById('p-nombre').value.trim(),
+    vigenciaMeses: Number(document.getElementById('p-vigencia').value),
+    intervaloMinVisitas: Number(document.getElementById('p-intervalo').value),
+    tipo, negocioId: Number(negocioId),
+    montoPorPunto: tipo === 'PUNTOS' ? document.getElementById('p-monto').value : null,
+    topePorCompra: tipo === 'PUNTOS' ? Number(document.getElementById('p-tope').value) : null,
+    sellosPorVisita: tipo === 'SELLOS' ? Number(document.getElementById('p-sellos-visita').value) : null,
+    metaSellos: tipo === 'SELLOS' ? Number(document.getElementById('p-meta').value) : null
+  };
+  try {
+    await api('/api/negocios/' + negocioId + '/programa-lealtad', { method: 'PUT', body: JSON.stringify(cuerpo) });
+    msg('p-msg', 'Programa guardado.', true);
+  } catch (e) { msg('p-msg', e.message, false); }
+}
+
+async function cargarCajeros() {
+  const lista = document.getElementById('c-lista');
+  lista.textContent = '';
+  try {
+    const cajeros = await api('/api/negocios/' + negocioId + '/cajeros');
+    cajeros.forEach(c => {
+      const tr = document.createElement('tr');
+      const tdN = document.createElement('td'); tdN.textContent = c.nombre;
+      const tdE = document.createElement('td'); tdE.textContent = c.activo ? 'Activo' : 'Inactivo';
+      const tdA = document.createElement('td');
+      const b = document.createElement('button');
+      b.className = c.activo ? 'peligro' : 'sec';
+      b.textContent = c.activo ? 'Desactivar' : 'Activar';
+      b.onclick = () => cambiarCajero(c.id, !c.activo);
+      tdA.appendChild(b);
+      tr.append(tdN, tdE, tdA); lista.appendChild(tr);
+    });
+  } catch (e) { msg('c-msg', e.message, false); }
+}
+
+async function crearCajero() {
+  const nombre = document.getElementById('c-nombre').value.trim();
+  const pin = document.getElementById('c-pin').value.trim();
+  try {
+    await api('/api/negocios/' + negocioId + '/cajeros', { method: 'POST', body: JSON.stringify({ nombre, pin }) });
+    document.getElementById('c-nombre').value = ''; document.getElementById('c-pin').value = '';
+    msg('c-msg', 'Cajero agregado.', true);
+    cargarCajeros();
+  } catch (e) { msg('c-msg', e.message, false); }
+}
+
+async function cambiarCajero(id, activar) {
+  try {
+    await api('/api/negocios/' + negocioId + '/cajeros/' + id + (activar ? '/activar' : '/desactivar'), { method: 'PATCH' });
+    cargarCajeros();
+  } catch (e) { msg('c-msg', e.message, false); }
+}
+
+async function cargarHistorial() {
+  const tipo = document.getElementById('h-tipo').value;
+  const limite = document.getElementById('h-limite').value || 50;
+  const tbody = document.getElementById('h-lista');
+  tbody.textContent = '';
+  try {
+    const q = 'limite=' + encodeURIComponent(limite) + (tipo ? '&tipo=' + encodeURIComponent(tipo) : '');
+    const filas = await api('/api/negocios/' + negocioId + '/movimientos?' + q);
+    filas.forEach(m => {
+      const tr = document.createElement('tr');
+      const celdas = [new Date(m.fecha).toLocaleString(), m.tipo, m.unidades, m.saldoResultante];
+      celdas.forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+      const td = document.createElement('td');
+      if (m.tipo === 'CANJE') {
+        const b = document.createElement('button');
+        b.className = 'peligro'; b.textContent = 'Revertir';
+        b.onclick = () => revertir(m.id);
+        td.appendChild(b);
+      }
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    });
+    msg('h-msg', filas.length + ' movimiento(s).', true);
+  } catch (e) { msg('h-msg', e.message, false); }
+}
+
+async function revertir(movimientoId) {
+  const motivo = prompt('Motivo de la reversión (obligatorio):');
+  if (!motivo || !motivo.trim()) { msg('h-msg', 'La reversión necesita un motivo.', false); return; }
+  try {
+    await api('/api/negocios/' + negocioId + '/movimientos/' + movimientoId + '/anulacion',
+      { method: 'POST', body: JSON.stringify({ motivo }) });
+    msg('h-msg', 'Canje revertido.', true);
+    cargarHistorial();
+  } catch (e) { msg('h-msg', e.message, false); }
+}
+
+function llenarClientes(tbodyId, filas, columna) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.textContent = '';
+  if (!filas.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.className = 'mut'; td.textContent = 'Sin clientes en esta lista.'; tr.appendChild(td); tbody.appendChild(tr); return; }
+  filas.forEach(f => {
+    const tr = document.createElement('tr');
+    const n = document.createElement('td'); n.textContent = f.nombre || ('Tarjeta ' + f.tarjetaId);
+    const v = document.createElement('td'); v.textContent = columna(f);
+    tr.append(n, v); tbody.appendChild(tr);
+  });
+}
+
+async function cargarClientes() {
+  try {
+    const frec = await api('/api/negocios/' + negocioId + '/clientes/frecuentes?dias=30&limite=10');
+    llenarClientes('f-lista', frec, f => f.compras + ' compra(s)');
+    const ina = await api('/api/negocios/' + negocioId + '/clientes/inactivos?dias=60');
+    llenarClientes('i-lista', ina, f => f.ultimaActividad ? 'Última: ' + new Date(f.ultimaActividad).toLocaleDateString() : 'Nunca compró');
+  } catch (e) { /* el panel sigue usable aunque falle esta sección */ }
+}
+
+if (token && negocioId) { mostrarSesion(true); } else { mostrarSesion(false); }
+</script>
+</body>
+</html>
