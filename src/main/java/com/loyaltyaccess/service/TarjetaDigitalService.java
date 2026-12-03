@@ -14,11 +14,17 @@ public class TarjetaDigitalService {
     private final TarjetaClienteRepository tarjetas;
     private final ProgramaLealtadRepository programas;
     private final PremioLealtadRepository premios;
+    private final com.loyaltyaccess.negocio.NegocioRepository negocios;
 
     public TarjetaDigitalService(TarjetaClienteRepository tarjetas, ProgramaLealtadRepository programas,
-                                 PremioLealtadRepository premios) {
-        this.tarjetas = tarjetas; this.programas = programas; this.premios = premios;
+                                 PremioLealtadRepository premios,
+                                 com.loyaltyaccess.negocio.NegocioRepository negocios) {
+        this.tarjetas = tarjetas; this.programas = programas; this.premios = premios; this.negocios = negocios;
     }
+    private String nombreNegocio(Long negocioId) {
+        return negocios.findById(negocioId).map(com.loyaltyaccess.negocio.Negocio::getNombre).orElse("");
+    }
+
     public ProgramaLealtad programa(Long negocioId) {
         return programas.findById(negocioId).orElseThrow(() ->
             new ResponseStatusException(HttpStatus.CONFLICT, "Programa de lealtad no configurado"));
@@ -34,8 +40,8 @@ public class TarjetaDigitalService {
         List<PremioResumenResponse> resumen = listar(tarjeta, premios.findByNegocioIdAndActivoTrueOrderByCostoAsc(tarjeta.getNegocioId()));
         PremioResumenResponse siguiente = resumen.stream().filter(x -> !x.disponible())
             .min(Comparator.comparingLong(PremioResumenResponse::faltantes)).orElse(null);
-        return new TarjetaDigitalResponse(programa.getNombreNegocio(), programa.getNombrePrograma(),
-            tarjeta.getCodigoQr(), tarjeta.getSaldo(), tarjeta.getNivel(), programa.getTipo(), resumen, siguiente);
+        return new TarjetaDigitalResponse(nombreNegocio(tarjeta.getNegocioId()), programa.getNombre(),
+            tarjeta.getCodigoQr(), tarjeta.getSaldo(), tarjeta.getNivel(), programa.getTipo().name(), resumen, siguiente);
     }
     @Transactional(readOnly = true)
     public List<PremioResumenResponse> premiosPara(Long negocioId, TarjetaCliente tarjeta) {

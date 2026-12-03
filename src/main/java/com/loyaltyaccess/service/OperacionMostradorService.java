@@ -17,10 +17,12 @@ public class OperacionMostradorService {
     private final MovimientoLealtadRepository movimientos;
     private final PremioLealtadRepository premios;
     private final TarjetaDigitalService tarjetaDigital;
+    private final com.loyaltyaccess.negocio.NegocioRepository negocios;
     public OperacionMostradorService(TarjetaClienteRepository tarjetas, BusquedaClienteService busqueda,
-            MovimientoLealtadRepository movimientos, PremioLealtadRepository premios, TarjetaDigitalService tarjetaDigital) {
+            MovimientoLealtadRepository movimientos, PremioLealtadRepository premios, TarjetaDigitalService tarjetaDigital,
+            com.loyaltyaccess.negocio.NegocioRepository negocios) {
         this.tarjetas = tarjetas; this.busqueda = busqueda; this.movimientos = movimientos;
-        this.premios = premios; this.tarjetaDigital = tarjetaDigital;
+        this.premios = premios; this.tarjetaDigital = tarjetaDigital; this.negocios = negocios;
     }
     @Transactional(readOnly = true)
     public List<PremioResumenResponse> listarPremios(Long negocioId, String consulta) {
@@ -44,21 +46,21 @@ public class OperacionMostradorService {
             if (!m.getTarjetaId().equals(tarjeta.getId()) || !"COMPRA".equals(m.getTipo()) ||
                 m.getMonto().compareTo(request.monto()) != 0) throw conflictoClave();
             return new OperacionResponse("Compra registrada anteriormente", m.getSaldoResultante(),
-                    m.getUnidades(), programa.getTipo());
+                    m.getUnidades(), programa.getTipo().name());
         }
         long ganados;
-        if ("SELLOS".equalsIgnoreCase(programa.getTipo())) ganados = 1;
+        if (programa.getTipo() == com.loyaltyaccess.entity.TipoAcumulacion.SELLOS) ganados = 1;
         else {
-            if (programa.getPesosPorPunto() == null || programa.getPesosPorPunto().compareTo(BigDecimal.ZERO) <= 0)
+            if (programa.getMontoPorPunto() == null || programa.getMontoPorPunto().compareTo(BigDecimal.ZERO) <= 0)
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Regla de puntos inválida");
-            ganados = request.monto().divide(programa.getPesosPorPunto(), 0, RoundingMode.DOWN).longValueExact();
+            ganados = request.monto().divide(programa.getMontoPorPunto(), 0, RoundingMode.DOWN).longValueExact();
         }
         long saldo = Math.addExact(tarjeta.getSaldo(), ganados);
         tarjeta.setSaldo(saldo);
         MovimientoLealtad mov = movimiento(negocioId, tarjeta.getId(), clave, "COMPRA", ganados, saldo);
         mov.setMonto(request.monto());
         movimientos.save(mov);
-        return new OperacionResponse("Compra registrada", saldo, ganados, programa.getTipo());
+        return new OperacionResponse("Compra registrada", saldo, ganados, programa.getTipo().name());
     }
     @Transactional
     public OperacionResponse canjear(Long negocioId, CanjeRequest request, String clave) {
@@ -75,7 +77,7 @@ public class OperacionMostradorService {
             if (!m.getTarjetaId().equals(tarjeta.getId()) || !"CANJE".equals(m.getTipo()) ||
                 !Objects.equals(m.getPremioId(), request.premioId())) throw conflictoClave();
             return new OperacionResponse("Canje registrado anteriormente", m.getSaldoResultante(),
-                    0L, programa.getTipo());
+                    0L, programa.getTipo().name());
         }
         PremioLealtad premio = premios.findByIdAndNegocioIdAndActivoTrue(request.premioId(), negocioId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Premio no disponible"));
@@ -90,7 +92,7 @@ public class OperacionMostradorService {
         MovimientoLealtad mov = movimiento(negocioId, tarjeta.getId(), clave, "CANJE", -premio.getCosto(), saldo);
         mov.setPremioId(premio.getId());
         movimientos.save(mov);
-        return new OperacionResponse("Premio canjeado", saldo, 0L, programa.getTipo());
+        return new OperacionResponse("Premio canjeado", saldo, 0L, programa.getTipo().name());
     }
     private TarjetaCliente bloquear(Long negocioId, String consulta) {
         // Primero resolver dentro del negocio; después bloquear por ID para serializar compras/canjes concurrentes.
@@ -111,7 +113,7 @@ public class OperacionMostradorService {
         }
     }
     private void verificarActivo(ProgramaLealtad programa) {
-        if (programa.isSuspendido()) throw new ResponseStatusException(HttpStatus.LOCKED,
+        if (negocios.findById(programa.getNegocioId()).map(com.loyaltyaccess.negocio.Negocio::isSuspendido).orElse(false)) throw new ResponseStatusException(HttpStatus.LOCKED,
             "El negocio está suspendido. No se permiten operaciones");
     }
     private ResponseStatusException conflictoClave() {
