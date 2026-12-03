@@ -36,5 +36,12 @@ Los hashes se generan con `HashCredencial.crear(...)`; no se guardan contraseña
 ## Estado
 - Build del JAR: verificado localmente (`mvnw package`).
 - Arranque del JAR con perfil `local`: verificado (página 200, login sin configuración responde 401).
-- Imagen Docker: **no verificada** en este equipo (Docker no está instalado).
-- Despliegue en Render: **pendiente** de ejecución en la cuenta del equipo.
+- Despliegue en Render: **verificado**. URL: https://loyaltyaccess.onrender.com. `/dueno.html` y `/admin.html` responden 200; `/api/operador/acceso` responde 405 con GET (solo acepta POST); `/` responde 404 porque no hay página de inicio.
+- Login de administrador y dueño en Render: **pendiente** de verificar; requiere `LOYALTY_AUTH_ADMIN` y `LOYALTY_AUTH_DUENOS` configurados.
+- Imagen Docker: no construida en este equipo (Docker no está instalado); el build lo hizo Render.
+
+## Problemas encontrados y cómo se resolvieron
+- **`Unable to determine Dialect`**: no es el error real. Busca `FATAL` en los logs; el error real está ahí.
+- **`'url' must start with "jdbc"`**: `SUPABASE_DB_URL` debe empezar con `jdbc:postgresql://`.
+- **`FATAL: (ENOTFOUND) tenant/user ...`**: credenciales que no coinciden con el pooler. Revisar usuario y contraseña en Render, sin espacios ni saltos de línea (los campos de Render son cajas de texto de varias líneas). Si persiste, cambiar la contraseña en Supabase y volver a escribirla.
+- **Dirección directa de Supabase (`db.<proyecto>.supabase.co`)**: no alcanzable desde Render (IPv6). Usar el host del **Session pooler**.
