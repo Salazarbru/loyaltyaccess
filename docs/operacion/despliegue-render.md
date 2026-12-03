@@ -37,7 +37,7 @@ Los hashes se generan con `HashCredencial.crear(...)`; no se guardan contraseña
 - Build del JAR: verificado localmente (`mvnw package`).
 - Arranque del JAR con perfil `local`: verificado (página 200, login sin configuración responde 401).
 - Despliegue en Render: **verificado**. URL: https://loyaltyaccess.onrender.com. `/dueno.html` y `/admin.html` responden 200; `/api/operador/acceso` responde 405 con GET (solo acepta POST); `/` responde 404 porque no hay página de inicio.
-- Login de administrador y dueño en Render: **pendiente** de verificar; requiere `LOYALTY_AUTH_ADMIN` y `LOYALTY_AUTH_DUENOS` configurados.
+- Login de administrador y dueño en Render: **verificado** (HTTP 200 con las credenciales configuradas en `LOYALTY_AUTH_ADMIN` y `LOYALTY_AUTH_DUENOS`).
 - Imagen Docker: no construida en este equipo (Docker no está instalado); el build lo hizo Render.
 
 ## Problemas encontrados y cómo se resolvieron
