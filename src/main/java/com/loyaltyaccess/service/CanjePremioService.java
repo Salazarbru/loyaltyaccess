@@ -26,13 +26,16 @@ public class CanjePremioService {
     private final MovimientoLealtadRepository movimientos;
     private final PremioRepository premios;
     private final TarjetaDigitalService tarjetaDigital;
+    private final com.loyaltyaccess.negocio.NegocioRepository negocios;
 
     public CanjePremioService(
             TarjetaClienteRepository tarjetas,
             BusquedaClienteService busqueda,
             MovimientoLealtadRepository movimientos,
             PremioRepository premios,
-            TarjetaDigitalService tarjetaDigital) {
+            TarjetaDigitalService tarjetaDigital,
+            com.loyaltyaccess.negocio.NegocioRepository negocios) {
+        this.negocios = negocios;
         this.tarjetas = tarjetas;
         this.busqueda = busqueda;
         this.movimientos = movimientos;
@@ -61,7 +64,7 @@ public class CanjePremioService {
 
         ProgramaLealtad programa = tarjetaDigital.programa(negocioId);
 
-        if (programa.isSuspendido()) {
+        if (negocios.findById(programa.getNegocioId()).map(com.loyaltyaccess.negocio.Negocio::isSuspendido).orElse(false)) {
             throw new ResponseStatusException(
                 HttpStatus.LOCKED,
                 "El negocio está suspendido. No se permiten operaciones");
@@ -101,7 +104,7 @@ public class CanjePremioService {
                 "Canje registrado anteriormente",
                 movimiento.getSaldoResultante(),
                 movimiento.getUnidades(),
-                programa.getTipo()
+                programa.getTipo().name()
             );
         }
 
@@ -156,7 +159,7 @@ public class CanjePremioService {
             "Premio canjeado",
             saldoResultante,
             -costo,
-            programa.getTipo()
+            programa.getTipo().name()
         );
     }
 

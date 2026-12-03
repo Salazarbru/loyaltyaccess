@@ -13,13 +13,14 @@ class TarjetaDigitalServiceTests {
     private final TarjetaClienteRepository tarjetas = mock(TarjetaClienteRepository.class);
     private final ProgramaLealtadRepository programas = mock(ProgramaLealtadRepository.class);
     private final PremioLealtadRepository premios = mock(PremioLealtadRepository.class);
-    private final TarjetaDigitalService service = new TarjetaDigitalService(tarjetas, programas, premios);
+    private final com.loyaltyaccess.negocio.NegocioRepository negocios = mock(com.loyaltyaccess.negocio.NegocioRepository.class);
+    private final TarjetaDigitalService service = new TarjetaDigitalService(tarjetas, programas, premios, negocios);
 
     @Test void devuelveSaldoQrPremiosYAvance() {
         TarjetaCliente cliente = new TarjetaCliente(); cliente.setNegocioId(3L); cliente.setCodigoQr("qr-aleatorio");
         cliente.setSaldo(20L); cliente.setNivel("Bronce");
-        ProgramaLealtad programa = new ProgramaLealtad(); programa.setNegocioId(3L);
-        programa.setNombreNegocio("Cafetería"); programa.setNombrePrograma("Mis sellos");
+        ProgramaLealtad programa = new ProgramaLealtad("Mis sellos", 12, 1, com.loyaltyaccess.entity.TipoAcumulacion.SELLOS, 3L, null, null, 1, 5);
+        when(negocios.findById(3L)).thenReturn(java.util.Optional.of(new com.loyaltyaccess.negocio.Negocio("Cafetería", "General", null, com.loyaltyaccess.negocio.EstadoNegocio.ACTIVO, null)));
         PremioLealtad disponible = new PremioLealtad(); disponible.setId(2L); disponible.setNombre("Café"); disponible.setCosto(10L);
         PremioLealtad siguiente = new PremioLealtad(); siguiente.setId(3L); siguiente.setNombre("Pastel"); siguiente.setCosto(30L);
         when(tarjetas.findByCodigoCorto("ABC12345")).thenReturn(Optional.of(cliente));

@@ -26,16 +26,17 @@ class CanjePremioServiceTests {
         mock(MovimientoLealtadRepository.class);
     private final PremioRepository premios =
         mock(PremioRepository.class);
+    private final com.loyaltyaccess.negocio.NegocioRepository negocios = mock(com.loyaltyaccess.negocio.NegocioRepository.class);
     private final TarjetaDigitalService digital =
         mock(TarjetaDigitalService.class);
 
     private final CanjePremioService servicio =
         new CanjePremioService(
-            tarjetas, busqueda, movimientos, premios, digital
+            tarjetas, busqueda, movimientos, premios, digital, negocios
         );
 
     private final TarjetaCliente tarjeta = new TarjetaCliente();
-    private final ProgramaLealtad programa = new ProgramaLealtad();
+    private final ProgramaLealtad programa = new ProgramaLealtad("Club", 12, 1, com.loyaltyaccess.entity.TipoAcumulacion.PUNTOS, 1L, new java.math.BigDecimal("10"), 1000, null, null);
     private final Premio premio = mock(Premio.class);
 
     private final String clave = "clave-canje-123456789";
@@ -159,7 +160,7 @@ class CanjePremioServiceTests {
 
     @Test
     void negocioSuspendidoRechazaElCanje() {
-        programa.setSuspendido(true);
+        when(negocios.findById(any())).thenReturn(java.util.Optional.of(new com.loyaltyaccess.negocio.Negocio("Club", "General", null, com.loyaltyaccess.negocio.EstadoNegocio.SUSPENDIDO, null)));
 
         ResponseStatusException ex = assertThrows(
             ResponseStatusException.class,
