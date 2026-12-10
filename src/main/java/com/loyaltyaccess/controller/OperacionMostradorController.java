@@ -54,22 +54,7 @@ public class OperacionMostradorController {
                 .body(operaciones.registrarCompra(id, request, clave));
     }
 
-    // Canje del catálogo anterior. Se conserva por compatibilidad.
-    @PostMapping("/canjes")
-    public ResponseEntity<OperacionResponse> canje(
-            @PathVariable Long id,
-            @RequestBody CanjeRequest request,
-            @RequestHeader(value = "X-Operador-Token", required = false) String token,
-            @RequestHeader(value = "Idempotency-Key", required = false) String clave) {
-
-        acceso.verificar(id, token);
-
-        return ResponseEntity.ok()
-                .cacheControl(CacheControl.noStore())
-                .body(operaciones.canjear(id, request, clave));
-    }
-
-    // Canje del nuevo catálogo de premios.
+    // Canje del catálogo de premios.
     @PostMapping("/premios/catalogo/canjes")
     public ResponseEntity<OperacionResponse> canjePremioCatalogo(
             @PathVariable Long id,

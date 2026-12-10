@@ -89,29 +89,4 @@ class OperacionMostradorControllerTests {
         verifyNoInteractions(canjePremios);
         verifyNoInteractions(operaciones);
     }
-
-    @Test
-    void canjeAnteriorSigueUsandoElServicioAnterior() {
-        Long negocioId = 1L;
-        String token = "token-operador-valido";
-        String clave = "clave-canje-123456789";
-        CanjeRequest request = new CanjeRequest("ABC12345", 7L);
-
-        OperacionResponse esperado = new OperacionResponse(
-                "Premio canjeado", 20L, 0L, "PUNTOS"
-        );
-
-        when(operaciones.canjear(negocioId, request, clave))
-                .thenReturn(esperado);
-
-        ResponseEntity<OperacionResponse> respuesta =
-                controller.canje(negocioId, request, token, clave);
-
-        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
-        assertSame(esperado, respuesta.getBody());
-
-        verify(acceso).verificar(negocioId, token);
-        verify(operaciones).canjear(negocioId, request, clave);
-        verifyNoInteractions(canjePremios);
-    }
 }

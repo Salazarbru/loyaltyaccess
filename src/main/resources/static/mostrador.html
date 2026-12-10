@@ -121,7 +121,7 @@
       key=crypto.randomUUID();if(esCompra)pendienteCompra=key;else pendienteCanje=key;}
     boton.disabled=true;aviso('Registrando operación...');
     try{
-      const d=await request(esCompra?'/compras':'/canjes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify(requestBody)});
+      const d=await request(esCompra?'/compras':'/premios/catalogo/canjes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify(requestBody)});
       $('saldo').textContent=d.saldo;
       if(esCompra)pendienteCompra=null;else pendienteCanje=null;
       aviso(esCompra?d.mensaje+' · Ganaste '+d.ganados+' '+d.unidad.toLowerCase()+'. Saldo: '+d.saldo

@@ -16,10 +16,9 @@ class OperacionMostradorServiceTests {
     private final TarjetaClienteRepository tarjetas = mock(TarjetaClienteRepository.class);
     private final BusquedaClienteService busqueda = mock(BusquedaClienteService.class);
     private final MovimientoLealtadRepository movimientos = mock(MovimientoLealtadRepository.class);
-    private final PremioLealtadRepository premios = mock(PremioLealtadRepository.class);
     private final TarjetaDigitalService digital = mock(TarjetaDigitalService.class);
     private final com.loyaltyaccess.negocio.NegocioRepository negocios = mock(com.loyaltyaccess.negocio.NegocioRepository.class);
-    private final OperacionMostradorService servicio = new OperacionMostradorService(tarjetas,busqueda,movimientos,premios,digital,negocios);
+    private final OperacionMostradorService servicio = new OperacionMostradorService(tarjetas,busqueda,movimientos,digital,negocios);
     private final TarjetaCliente cliente = new TarjetaCliente();
     private final ProgramaLealtad programa = new ProgramaLealtad("Club", 12, 1, com.loyaltyaccess.entity.TipoAcumulacion.PUNTOS, 1L, new java.math.BigDecimal("10"), 1000, null, null);
     private final String clave = "clave-operacion-123456789";
@@ -37,15 +36,6 @@ class OperacionMostradorServiceTests {
         var r = servicio.registrarCompra(1L,new CompraRequest("ABC12345",new BigDecimal("50.00")),clave);
         assertEquals(5L,r.ganados());assertEquals(15L,r.saldo());
         verify(movimientos).save(any(MovimientoLealtad.class));
-    }
-    @Test void canjeSinSaldoDevuelve409() throws Exception {
-        var campo = TarjetaCliente.class.getDeclaredField("id"); campo.setAccessible(true); campo.set(cliente, 3L);
-        PremioLealtad premio = new PremioLealtad();premio.setId(7L);premio.setCosto(50L);
-        when(premios.findByIdAndNegocioIdAndActivoTrue(7L,1L)).thenReturn(Optional.of(premio));
-        when(digital.cumpleNivel("Bronce",null)).thenReturn(true);
-        var ex=assertThrows(ResponseStatusException.class,()->servicio.canjear(1L,new CanjeRequest("ABC12345",7L),clave));
-        assertEquals(409,ex.getStatusCode().value());
-        verify(movimientos,never()).save(any());
     }
     @Test void negocioSuspendidoNoPermiteCompras() {
         when(negocios.findById(any())).thenReturn(java.util.Optional.of(new com.loyaltyaccess.negocio.Negocio("Club", "General", null, com.loyaltyaccess.negocio.EstadoNegocio.SUSPENDIDO, null)));

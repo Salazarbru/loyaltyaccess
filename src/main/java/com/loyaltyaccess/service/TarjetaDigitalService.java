@@ -13,11 +13,11 @@ import java.util.*;
 public class TarjetaDigitalService {
     private final TarjetaClienteRepository tarjetas;
     private final ProgramaLealtadRepository programas;
-    private final PremioLealtadRepository premios;
+    private final PremioRepository premios;
     private final com.loyaltyaccess.negocio.NegocioRepository negocios;
 
     public TarjetaDigitalService(TarjetaClienteRepository tarjetas, ProgramaLealtadRepository programas,
-                                 PremioLealtadRepository premios,
+                                 PremioRepository premios,
                                  com.loyaltyaccess.negocio.NegocioRepository negocios) {
         this.tarjetas = tarjetas; this.programas = programas; this.premios = premios; this.negocios = negocios;
     }
@@ -37,7 +37,7 @@ public class TarjetaDigitalService {
         TarjetaCliente tarjeta = tarjetas.findByCodigoCorto(codigo.toUpperCase(Locale.ROOT))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tarjeta no encontrada"));
         ProgramaLealtad programa = programa(tarjeta.getNegocioId());
-        List<PremioResumenResponse> resumen = listar(tarjeta, premios.findByNegocioIdAndActivoTrueOrderByCostoAsc(tarjeta.getNegocioId()));
+        List<PremioResumenResponse> resumen = listar(tarjeta, premios.findByNegocioIdAndActivoTrue(tarjeta.getNegocioId()));
         PremioResumenResponse siguiente = resumen.stream().filter(x -> !x.disponible())
             .min(Comparator.comparingLong(PremioResumenResponse::faltantes)).orElse(null);
         return new TarjetaDigitalResponse(nombreNegocio(tarjeta.getNegocioId()), programa.getNombre(),
@@ -45,15 +45,18 @@ public class TarjetaDigitalService {
     }
     @Transactional(readOnly = true)
     public List<PremioResumenResponse> premiosPara(Long negocioId, TarjetaCliente tarjeta) {
-        return listar(tarjeta, premios.findByNegocioIdAndActivoTrueOrderByCostoAsc(negocioId));
+        return listar(tarjeta, premios.findByNegocioIdAndActivoTrue(negocioId));
     }
-    private List<PremioResumenResponse> listar(TarjetaCliente tarjeta, List<PremioLealtad> todos) {
-        return todos.stream().filter(p -> p.getCosto() != null && p.getCosto() > 0).map(p -> {
-            boolean nivelOk = cumpleNivel(tarjeta.getNivel(), p.getNivelMinimo());
-            long faltantes = Math.max(0, p.getCosto() - tarjeta.getSaldo());
-            return new PremioResumenResponse(p.getId(), p.getNombre(), p.getCosto(), p.getNivelMinimo(),
-                nivelOk && faltantes == 0, faltantes);
-        }).toList();
+    private List<PremioResumenResponse> listar(TarjetaCliente tarjeta, List<Premio> todos) {
+        return todos.stream()
+            .filter(Premio::estaDisponible)
+            .sorted(Comparator.comparing(Premio::getCostoPuntos))
+            .map(p -> {
+                boolean nivelOk = cumpleNivel(tarjeta.getNivel(), p.getNivelMinimo());
+                long faltantes = Math.max(0, p.getCostoPuntos() - tarjeta.getSaldo());
+                return new PremioResumenResponse(p.getId(), p.getNombre(), p.getCostoPuntos(), p.getNivelMinimo(),
+                    nivelOk && faltantes == 0, faltantes);
+            }).toList();
     }
     // Orden provisional de niveles. Reemplazar por las reglas de B20 cuando estén disponibles.
     public boolean cumpleNivel(String actual, String minimo) {

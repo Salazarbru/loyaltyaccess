@@ -16,7 +16,6 @@ import com.loyaltyaccess.entity.TarjetaCliente;
 import com.loyaltyaccess.entity.TipoAcumulacion;
 import com.loyaltyaccess.negocio.NegocioRepository;
 import com.loyaltyaccess.repository.MovimientoLealtadRepository;
-import com.loyaltyaccess.repository.PremioLealtadRepository;
 import com.loyaltyaccess.repository.TarjetaClienteRepository;
 import com.loyaltyaccess.service.BusquedaClienteService;
 import com.loyaltyaccess.service.OperacionMostradorService;
@@ -36,11 +35,10 @@ class AntifraudeCompraTests {
 	private final TarjetaClienteRepository tarjetas = mock(TarjetaClienteRepository.class);
 	private final BusquedaClienteService busqueda = mock(BusquedaClienteService.class);
 	private final MovimientoLealtadRepository movimientos = mock(MovimientoLealtadRepository.class);
-	private final PremioLealtadRepository premios = mock(PremioLealtadRepository.class);
 	private final TarjetaDigitalService digital = mock(TarjetaDigitalService.class);
 	private final NegocioRepository negocios = mock(NegocioRepository.class);
 	private final OperacionMostradorService servicio =
-		new OperacionMostradorService(tarjetas, busqueda, movimientos, premios, digital, negocios);
+		new OperacionMostradorService(tarjetas, busqueda, movimientos, digital, negocios);
 
 	private final ProgramaLealtad programa = new ProgramaLealtad("Club", 12, 2, TipoAcumulacion.PUNTOS,
 		1L, new BigDecimal("10"), 1000, null, null);

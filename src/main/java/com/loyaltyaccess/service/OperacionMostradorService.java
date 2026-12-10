@@ -15,14 +15,13 @@ public class OperacionMostradorService {
     private final TarjetaClienteRepository tarjetas;
     private final BusquedaClienteService busqueda;
     private final MovimientoLealtadRepository movimientos;
-    private final PremioLealtadRepository premios;
     private final TarjetaDigitalService tarjetaDigital;
     private final com.loyaltyaccess.negocio.NegocioRepository negocios;
     public OperacionMostradorService(TarjetaClienteRepository tarjetas, BusquedaClienteService busqueda,
-            MovimientoLealtadRepository movimientos, PremioLealtadRepository premios, TarjetaDigitalService tarjetaDigital,
+            MovimientoLealtadRepository movimientos, TarjetaDigitalService tarjetaDigital,
             com.loyaltyaccess.negocio.NegocioRepository negocios) {
         this.tarjetas = tarjetas; this.busqueda = busqueda; this.movimientos = movimientos;
-        this.premios = premios; this.tarjetaDigital = tarjetaDigital; this.negocios = negocios;
+        this.tarjetaDigital = tarjetaDigital; this.negocios = negocios;
     }
     @Transactional(readOnly = true)
     public List<PremioResumenResponse> listarPremios(Long negocioId, String consulta) {
@@ -62,38 +61,6 @@ public class OperacionMostradorService {
         mov.setMonto(request.monto());
         movimientos.save(mov);
         return new OperacionResponse("Compra registrada", saldo, ganados, programa.getTipo().name());
-    }
-    @Transactional
-    public OperacionResponse canjear(Long negocioId, CanjeRequest request, String clave) {
-        validarClave(clave);
-        if (request == null || request.premioId() == null || request.premioId() < 1) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona un premio válido");
-        }
-        ProgramaLealtad programa = tarjetaDigital.programa(negocioId);
-        verificarActivo(programa);
-        TarjetaCliente tarjeta = bloquear(negocioId, request.consulta());
-        var anterior = movimientos.findByNegocioIdAndClaveIdempotencia(negocioId, clave);
-        if (anterior.isPresent()) {
-            MovimientoLealtad m = anterior.get();
-            if (!m.getTarjetaId().equals(tarjeta.getId()) || !"CANJE".equals(m.getTipo()) ||
-                !Objects.equals(m.getPremioId(), request.premioId())) throw conflictoClave();
-            return new OperacionResponse("Canje registrado anteriormente", m.getSaldoResultante(),
-                    0L, programa.getTipo().name());
-        }
-        PremioLealtad premio = premios.findByIdAndNegocioIdAndActivoTrue(request.premioId(), negocioId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Premio no disponible"));
-        if (premio.getCosto() == null || premio.getCosto() <= 0)
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Premio mal configurado");
-        if (!tarjetaDigital.cumpleNivel(tarjeta.getNivel(), premio.getNivelMinimo()))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "El nivel del cliente no permite este premio");
-        if (tarjeta.getSaldo() < premio.getCosto())
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Saldo insuficiente para el canje");
-        long saldo = tarjeta.getSaldo() - premio.getCosto();
-        tarjeta.setSaldo(saldo);
-        MovimientoLealtad mov = movimiento(negocioId, tarjeta.getId(), clave, "CANJE", -premio.getCosto(), saldo);
-        mov.setPremioId(premio.getId());
-        movimientos.save(mov);
-        return new OperacionResponse("Premio canjeado", saldo, 0L, programa.getTipo().name());
     }
     private TarjetaCliente bloquear(Long negocioId, String consulta) {
         // Primero resolver dentro del negocio; después bloquear por ID para serializar compras/canjes concurrentes.
