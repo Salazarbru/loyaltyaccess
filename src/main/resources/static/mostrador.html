@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Mostrador | LoyaltyAccess</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f6f3fc;color:#2b2537;font-family:system-ui,Arial,sans-serif}
+    main{max-width:560px;background:#fff;margin:18px auto;padding:24px;border-radius:18px;box-shadow:0 8px 30px #40286a15}
+    h1{color:#6d28d9;font-size:1.6rem}h2{font-size:1.18rem}label{display:block;margin:13px 0 5px}
+    input,select,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid #cfc8dc;min-height:44px}
+    button{margin-top:12px;border:0;background:#6d28d9;color:white;font-weight:600;cursor:pointer}button.secondary{background:#51446a}
+    button:disabled{opacity:.55;cursor:wait}button.logout{width:auto;min-height:auto;padding:9px 13px;font-size:.9rem}
+    fieldset{border:1px solid #e3daf5;border-radius:12px;padding:12px;margin:14px 0}legend{font-weight:650}
+    section.panel{background:#f8f5ff;padding:15px;margin:18px 0;border-radius:13px}
+    .notice{background:#eee5ff;padding:12px;border-radius:9px;white-space:pre-wrap}
+    .error{background:#fff0ed;color:#872a1b}.success{background:#e9faef;color:#185c32}
+    #lector{margin-top:12px}small{color:#61566d}#cliente{font-size:1.1rem}
+    @media(max-width:600px){main{margin:0;min-height:100dvh;border-radius:0;padding:18px 15px}}
+  </style>
+</head>
+<body><main>
+  <h1>LoyaltyAccess · Mostrador</h1>
+  <section id="acceso" aria-label="Pantalla de acceso">
+    <h2>Acceder como operador</h2>
+    <form id="formAcceso">
+      <label for="negocio">ID del negocio</label><input id="negocio" inputmode="numeric" type="number" min="1" required>
+      <label for="rol">Tipo de cuenta</label><select id="rol"><option value="CAJERO">Cajero (PIN)</option><option value="DUENO">Dueño (correo y clave)</option></select>
+      <div id="correoCaja" hidden><label for="correo">Correo del dueño</label><input id="correo" type="email" autocomplete="username"></div>
+      <label for="secreto" id="secretoLabel">PIN del cajero</label><input id="secreto" type="password" autocomplete="current-password" required>
+      <button type="submit" id="entrar">Ingresar</button>
+    </form>
+  </section>
+  <section id="operador" hidden>
+    <p>Negocio <b id="negocioActivo"></b> <button id="salir" class="secondary logout">Cerrar sesión</button></p>
+    <section class="panel">
+      <h2>1. Identifica al cliente</h2>
+      <label for="consulta">QR, código corto o teléfono</label>
+      <input id="consulta" placeholder="Escanea o escribe el dato" maxlength="200" autocomplete="off">
+      <button id="buscar">Buscar cliente</button>
+      <button class="secondary" id="escanear">Escanear QR con cámara</button>
+      <div id="lector" hidden></div>
+    </section>
+    <section id="resultado" class="panel" hidden aria-live="polite">
+      <h2>2. Selecciona la operación</h2>
+      <p id="cliente"></p><p>Saldo: <strong id="saldo"></strong> | Nivel: <strong id="nivel"></strong></p>
+      <fieldset><legend>Registrar compra</legend>
+        <label for="monto">Monto de la compra ($)</label><input id="monto" type="number" inputmode="decimal" min="0.01" max="99999999" step="0.01" placeholder="50.00">
+        <button id="compra">Confirmar compra</button>
+      </fieldset>
+      <fieldset><legend>Canjear premio</legend>
+        <label for="premio">Premios que puede canjear</label><select id="premio"><option value="">Selecciona un premio</option></select>
+        <button id="canje">Confirmar canje</button>
+      </fieldset>
+    </section>
+  </section>
+  <p id="mensaje" role="status" aria-live="polite"></p>
+</main>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+  const $=id=>document.getElementById(id);
+  let sesion=null, scanner=null, consultaActual='', pendienteCompra=null, pendienteCanje=null;
+  function aviso(t,tipo=''){const el=$('mensaje');el.textContent=t;el.className='notice '+tipo;}
+  function resetPendientes(){pendienteCompra=null;pendienteCanje=null;}
+  function cerrarUI(){sesion=null;consultaActual='';resetPendientes();$('acceso').hidden=false;$('operador').hidden=true;$('resultado').hidden=true;$('secreto').value='';}
+  function headers(extra={}){return {'X-Operador-Token':sesion.token,...extra};}
+  function api(path){return '/api/negocios/'+encodeURIComponent(sesion.negocioId)+path;}
+  function errorHttp(r){if(r.status===423)return 'El negocio está suspendido; no puede registrar compras ni canjes.';
+    if(r.status===404)return 'Cliente o premio no encontrado.';if(r.status===409)return 'Saldo insuficiente, nivel no permitido o conflicto de operación.';
+    if(r.status===401||r.status===403){cerrarUI();return 'La sesión no está autorizada. Inicia sesión nuevamente.';}
+    return 'No se pudo completar la operación ('+r.status+').';}
+  $('rol').addEventListener('change',()=>{const duenio=$('rol').value==='DUENO';$('correoCaja').hidden=!duenio;$('secretoLabel').textContent=duenio?'Clave del dueño':'PIN del cajero';});
+  $('formAcceso').addEventListener('submit',async e=>{
+    e.preventDefault();const id=Number($('negocio').value);if(!Number.isSafeInteger(id)||id<1){aviso('ID de negocio inválido','error');return;}
+    const b=$('entrar');b.disabled=true;aviso('Verificando acceso...');
+    try{
+      const r=await fetch('/api/operador/acceso',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+        body:JSON.stringify({negocioId:id,tipo:$('rol').value,correo:$('correo').value,secreto:$('secreto').value})});
+      if(!r.ok){aviso(r.status===429?'Demasiados intentos. Inténtalo más tarde.':'Credenciales incorrectas o acceso no configurado.','error');return;}
+      const d=await r.json();sesion={negocioId:id,token:d.token};$('negocioActivo').textContent=id;
+      $('acceso').hidden=true;$('operador').hidden=false;$('secreto').value='';aviso('Sesión iniciada. Identifica al cliente.','success');
+    }catch{aviso('No se pudo conectar con el servidor.','error');}finally{b.disabled=false;}
+  });
+  $('salir').addEventListener('click',async()=>{
+    if(sesion){const token=sesion.token;fetch('/api/operador/salir',{method:'POST',headers:{'X-Operador-Token':token}}).catch(()=>{});}
+    if(scanner)await detenerCamara();cerrarUI();aviso('Sesión cerrada.');
+  });
+  $('consulta').addEventListener('input',()=>{$('resultado').hidden=true;consultaActual='';resetPendientes();});
+  $('monto').addEventListener('input',()=>{pendienteCompra=null;});
+  $('premio').addEventListener('change',()=>{pendienteCanje=null;});
+  async function request(path,options={}){
+    const r=await fetch(api(path),{...options,headers:headers(options.headers),cache:'no-store'});
+    if(!r.ok)throw {respuesta:r};return r.json();
+  }
+  async function buscar(){
+    if(!sesion){cerrarUI();return;}const q=$('consulta').value.trim();$('resultado').hidden=true;resetPendientes();
+    if(!q){aviso('Escribe o escanea el código del cliente.','error');return;}
+    $('buscar').disabled=true;aviso('Buscando cliente...');
+    try{
+      const d=await request('/clientes/buscar?q='+encodeURIComponent(q));consultaActual=q;
+      $('cliente').textContent=d.nombre;$('saldo').textContent=d.saldo;$('nivel').textContent=d.nivel;$('resultado').hidden=false;
+      await premios();aviso('Cliente identificado. Selecciona la operación.','success');
+    }catch(e){aviso(e.respuesta?errorHttp(e.respuesta):'No hay conexión con el servidor.','error');}finally{$('buscar').disabled=false;}
+  }
+  async function premios(){
+    const el=$('premio');el.replaceChildren();const primero=document.createElement('option');primero.value='';primero.textContent='Selecciona un premio';el.append(primero);
+    const datos=await request('/premios/canjeables?q='+encodeURIComponent(consultaActual));
+    datos.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.nombre+' · '+p.costo;el.append(o);});
+    $('canje').disabled=!datos.length;
+  }
+  $('buscar').addEventListener('click',buscar);$('consulta').addEventListener('keydown',e=>{if(e.key==='Enter')buscar();});
+  async function operar(tipo){
+    if(!sesion||!consultaActual)return;
+    const esCompra=tipo==='compra', boton=$(tipo),monto=$('monto').value, premioId=Number($('premio').value);
+    if(esCompra&&(!monto||!Number.isFinite(Number(monto))||Number(monto)<=0)){aviso('Escribe un monto válido.','error');return;}
+    if(!esCompra&&(!premioId||!Number.isSafeInteger(premioId))){aviso('Selecciona un premio.','error');return;}
+    const requestBody=esCompra?{consulta:consultaActual,monto:Number(monto)}:{consulta:consultaActual,premioId};
+    // Conservar clave ante timeout: el usuario puede reintentar sin duplicar la operación.
+    let key=esCompra?pendienteCompra:pendienteCanje;
+    if(!key){if(!window.crypto || typeof window.crypto.randomUUID !== 'function'){aviso('El navegador debe usar HTTPS para confirmar con seguridad.','error');return;}
+      key=crypto.randomUUID();if(esCompra)pendienteCompra=key;else pendienteCanje=key;}
+    boton.disabled=true;aviso('Registrando operación...');
+    try{
+      const d=await request(esCompra?'/compras':'/canjes',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify(requestBody)});
+      $('saldo').textContent=d.saldo;
+      if(esCompra)pendienteCompra=null;else pendienteCanje=null;
+      aviso(esCompra?d.mensaje+' · Ganaste '+d.ganados+' '+d.unidad.toLowerCase()+'. Saldo: '+d.saldo
+        :d.mensaje+' · Saldo restante: '+d.saldo,'success');
+      try{await premios();}catch{aviso('Operación confirmada, pero no se pudo actualizar la lista de premios. Vuelve a buscar al cliente.','success');}
+    }catch(e){
+      aviso(e.respuesta?errorHttp(e.respuesta):'No sabemos si se completó la operación. Reintenta SIN cambiar los datos (se usará la misma clave).','error');
+      // Los errores HTTP conocidos no se reenvían con una clave nueva sin intervención.
+    }finally{boton.disabled=false;}
+  }
+  $('compra').addEventListener('click',()=>operar('compra'));$('canje').addEventListener('click',()=>operar('canje'));
+  async function detenerCamara(){const a=scanner;scanner=null;if(a){await a.stop().catch(()=>{});a.clear();}$('lector').hidden=true;$('escanear').textContent='Escanear QR con cámara';}
+  $('escanear').addEventListener('click',async()=>{
+    if(scanner){await detenerCamara();return;}
+    if(typeof Html5Qrcode==='undefined'){aviso('No se cargó el lector QR. Puedes escribir el código manualmente.','error');return;}
+    $('lector').hidden=false;scanner=new Html5Qrcode('lector');
+    try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:220},async codigo=>{
+      const valor=codigo.trim();await detenerCamara();
+      $('consulta').value=valor;await buscar();
+    });$('escanear').textContent='Cerrar cámara';
+    }catch{scanner=null;$('lector').hidden=true;aviso('No se pudo usar la cámara. Activa el permiso y abre desde HTTPS o localhost.','error');}
+  });
+  cerrarUI();
+</script></body></html>

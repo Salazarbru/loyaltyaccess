@@ -45,16 +45,23 @@ classDiagram
     class Dueno {
         +configurarPrograma()
         +gestionarCajeros()
+        +gestionarPremios()
+        +gestionarPromociones()
+        +consultarClientesFrecuentes()
+        +identificarClientesInactivos()
         +verPanel()
         +anularMovimiento()
     }
     class Cajero {
-        -String pin
+        -String pinHash
         -boolean activo
     }
     class AdminPlataforma {
-        +suspenderNegocio()
+        +aprobarNegocio()
+        +suspenderNegocio(String motivo)
+        +reactivarNegocio()
         +gestionarPlantillas()
+        +anularMovimiento()
     }
     class Negocio {
         -String nombre
@@ -62,8 +69,9 @@ classDiagram
         -String logo
         -EstadoNegocio estado
         -String apiKey
+        -String motivoSuspension
         +activar()
-        +suspender()
+        +suspender(String motivo)
     }
     class ProgramaLealtad {
         -String nombre
@@ -99,11 +107,13 @@ classDiagram
     Cliente "1" --> "*" TarjetaLealtad : tiene una por negocio
 ```
 
+> **Nota — el `Cajero` es 100% opcional:** `Negocio` se relaciona con `Cajero` mediante una cardinalidad `"0..*"`, es decir, un negocio puede operar sin ningún cajero registrado. Como `Dueno` hereda de `Operador`, tiene acceso nativo a `registrarCompra()` y `canjearPremio()` y puede realizar todas las operaciones de mostrador desde su propia cuenta principal, sin necesidad de dar de alta empleados. Este diseño permite que LoyaltyAccess esté dirigido tanto a negocios pequeños —personas que operan solo con su celular y su laptop— como a negocios establecidos que sí cuentan con uno o varios cajeros.
+
 ---
 
 ## 2. Movimientos de la tarjeta
 
-El saldo de una tarjeta no se edita directamente: se calcula a partir de sus movimientos, que nunca se borran. Una anulación genera un movimiento inverso que referencia al original.
+El saldo de una tarjeta no se edita directamente: se calcula a partir de sus movimientos, que nunca se borran. Una anulación genera un movimiento inverso que referencia al original y la puede registrar el dueño o el administrador de la plataforma, por lo que `registradoPor` es un `Usuario` y no solo un `Operador`.
 
 ```mermaid
 classDiagram
@@ -117,7 +127,7 @@ classDiagram
         -int id
         -DateTime fecha
         -int puntos
-        -Operador registradoPor
+        -Usuario registradoPor
         -String referenciaExterna
         +aplicar(TarjetaLealtad tarjeta)
     }
@@ -175,7 +185,7 @@ classDiagram
         +aplicar() Beneficio
     }
     class PremioDescMonto {
-        -double monto
+        -BigDecimal monto
         +aplicar() Beneficio
     }
     class Nivel {
@@ -213,7 +223,7 @@ classDiagram
         +calcular(Compra compra, TarjetaLealtad tarjeta) int
     }
     class ReglaPorMonto {
-        -double montoPorPunto
+        -BigDecimal montoPorPunto
         -int topePorCompra
         +calcular(Compra compra, TarjetaLealtad tarjeta) int
     }
@@ -229,7 +239,7 @@ classDiagram
         +crearDesdePlantilla(String plantilla) ReglaAcumulacion
     }
     class Compra {
-        -double monto
+        -BigDecimal monto
         -DateTime fecha
         -String idExterno
     }
@@ -263,6 +273,7 @@ classDiagram
     class EventoLealtad {
         -TipoEvento tipo
         -String detalle
+        -Cliente cliente
     }
     class ObservadorLealtad {
         <<interface>>
@@ -346,10 +357,10 @@ classDiagram
 |---|---|---|---|
 | `Usuario` | Abstracta | Datos y comportamiento comunes de acceso. | Padre de `Operador` y `AdminPlataforma`. |
 | `Operador` | Abstracta | Agrupa lo que puede hacer quien atiende en mostrador: registrar compras y canjear premios. | Hereda de `Usuario`; padre de `Dueno` y `Cajero`. |
-| `Dueno` | Concreta | Configura el programa, gestiona cajeros, anula movimientos y consulta el panel; también puede operar directamente si trabaja solo. | Hereda de `Operador`; administra `Negocio`. |
+| `Dueno` | Concreta | Configura el programa, gestiona cajeros, premios y promociones, anula movimientos, consulta clientes frecuentes e inactivos y consulta el panel; también puede operar directamente si trabaja solo. | Hereda de `Operador`; administra `Negocio`. |
 | `Cajero` | Concreta | Empleado opcional que registra compras y canjes con su PIN. | Hereda de `Operador`; pertenece a un `Negocio`. |
-| `AdminPlataforma` | Concreta | Aprueba o suspende negocios y administra plantillas. | Hereda de `Usuario`. |
-| `Negocio` | Concreta | Representa un comercio y agrupa su programa, cajeros y tarjetas. | Pertenece a un `Dueno`; emite `TarjetaLealtad`. |
+| `AdminPlataforma` | Concreta | Aprueba, suspende (con motivo) y reactiva negocios, administra plantillas y anula canjes fallidos o duplicados al atender reportes. | Hereda de `Usuario`. |
+| `Negocio` | Concreta | Representa un comercio y agrupa su programa, cajeros y tarjetas; guarda su estado y el motivo de una suspensión. | Pertenece a un `Dueno`; emite `TarjetaLealtad`. |
 | `ProgramaLealtad` | Concreta | Define reglas, premios y niveles, y calcula los puntos. | Usa `ReglaAcumulacion`; ofrece `Premio` y `Nivel`. |
 | `Cliente` | Concreta | Persona que participa en el programa de un negocio. | Tiene una `TarjetaLealtad` por negocio. |
 | `TarjetaLealtad` | Concreta | Cuenta del cliente: QR, código corto, saldo y nivel. | Registra `Movimiento`; publica eventos. |
@@ -388,7 +399,7 @@ classDiagram
 
 ## Notas
 
-- El cajero es opcional: el dueño hereda de `Operador` y puede registrar compras y canjes directamente, lo que permite que un negocio con solo un celular y una laptop use el sistema sin más personal.
+- El cajero es opcional: el dueño hereda de `Operador` y puede registrar compras y canjes directamente, lo que permite que un negocio con solo un celular y una laptop use el sistema sin más personal, y que un negocio ya establecido lo use además con uno o varios cajeros en mostrador.
 - Los nombres de clases no llevan acentos ni la letra ñ (por ejemplo, `Dueno`) para evitar problemas en el código.
 - Los diagramas son del diseño inicial y pueden ajustarse durante el desarrollo; cualquier cambio debe reflejarse en este documento en el mismo sprint.
 - Los módulos de notificaciones, exportación y conectores incluyen funcionalidades opcionales (Google Wallet, API REST) definidas como extras en los requisitos.
