@@ -25,8 +25,22 @@ Los hashes se generan con `HashCredencial.crear(...)`; no se guardan contraseña
 ## Pasos
 1. En Render: **New → Blueprint** y elige el repositorio `Salazarbru/loyaltyaccess`, rama `feature/despliegue-render` (o `entrega-3` cuando se fusione).
 2. Render lee `render.yaml` y pide los cinco valores de la tabla. Llénalos.
-3. Espera a que termine el build. El primer arranque crea las tablas que falten en la base (`ddl-auto=update`).
-4. Verifica: abre `https://<servicio>.onrender.com/dueno.html` y `/admin.html`, y entra con la cuenta de administrador.
+3. Espera a que termine el build.
+
+## Cómo saber si el despliegue quedó bien (sin ayuda de nadie más)
+
+No hace falta que alguien más confirme nada; se puede comprobar solo con esto:
+
+1. **En el panel de Render**, pestaña **Events** o **Logs** del servicio:
+   - Busca la línea `Started LoyaltyaccessApplication` (o similar) cerca del final del log de arranque. Si aparece, la app levantó.
+   - Si en vez de eso el log se corta con `FATAL` o el servicio queda en rojo/"Deploy failed", no quedó bien. Ver la sección de abajo de problemas conocidos.
+   - El estado del servicio (arriba, junto al nombre) debe decir **Live** en verde. "Deploying" = todavía no termina; "Suspended" o rojo = falló.
+2. **Health check:** Render reintenta `healthCheckPath` (ver `render.yaml`) hasta que responda 200. Si el servicio queda "Live", ya pasó ese check solo.
+3. **Probar las páginas desde el navegador** (puede tardar unos segundos la primera vez, el plan free "duerme" el servicio):
+   - `https://loyaltyaccess.onrender.com/` → debe mostrar la página de inicio con los 4 enlaces.
+   - `https://loyaltyaccess.onrender.com/dueno.html` y `/admin.html` → deben cargar el formulario de login (no un error ni una página en blanco).
+4. **Probar que la base de datos conecta:** intenta iniciar sesión con la cuenta de administrador o de un dueño de prueba. Si responde "credenciales inválidas" (no un error 500), la conexión a Supabase está bien — solo falló el usuario/clave que escribiste.
+5. Si algo de esto falla, copia el mensaje de error del log (pestaña **Logs**) y revisa la tabla de "Problemas encontrados" más abajo antes de pedir ayuda.
 
 ## Notas
 - El plan **free** de Render duerme el servicio tras 15 minutos sin tráfico. La primera petición tarda en responder.
