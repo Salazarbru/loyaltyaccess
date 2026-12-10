@@ -209,7 +209,7 @@ La prueba de contexto completo solo corre cuando `SUPABASE_DB_URL` está definid
 | 👤 Integrante | 🎭 Rol |
 |:---|:---|
 | **Rodrigo Salazar** | 📋 Scrum Master |
-| **Freddy Correa** | 💼 Product Owner |
+| **Salomon** | 💼 Product Owner |
 | **Jose Correa** | ⚙️ Developer |
 | **Rodrigo Rivera** | ⚙️ Developer |
 | **Mauricio Álvarez** | ⚙️ Developer |
