@@ -21,7 +21,21 @@ a.card span{font-size:14px;color:#5b6372}
 <a class="card" href="/dueno.html"><b>Panel del dueño</b><span>Programa, premios, cajeros, historial y reversiones.</span></a>
 <a class="card" href="/admin.html"><b>Panel de administración</b><span>Aprobar, suspender y reactivar negocios.</span></a>
 <a class="card" href="/mostrador.html"><b>Mostrador</b><span>Registrar compras y canjear premios.</span></a>
-<a class="card" href="/tarjeta.html"><b>Tarjeta digital del cliente</b><span>Consulta de saldo y premios.</span></a>
+<form class="card" id="formTarjeta" action="#">
+<b>Tarjeta digital del cliente</b>
+<span>Escribe el código corto de la tarjeta (por ejemplo, 55KTXMXG).</span>
+<div style="display:flex;gap:8px;margin-top:10px">
+<input id="codigoTarjeta" required maxlength="32" placeholder="Código corto" style="flex:1;padding:8px;border:1px solid #cbd1db;border-radius:6px;font-size:15px">
+<button type="submit" style="padding:8px 14px;border:0;border-radius:6px;background:#6d28d9;color:#fff;font-size:15px">Abrir</button>
 </div>
+</form>
+</div>
+<script>
+document.getElementById('formTarjeta').addEventListener('submit',function(e){
+  e.preventDefault();
+  var c=document.getElementById('codigoTarjeta').value.trim();
+  if(c){window.location.href='/tarjeta/'+encodeURIComponent(c);}
+});
+</script>
 </body>
 </html>
