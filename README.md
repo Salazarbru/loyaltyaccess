@@ -214,4 +214,30 @@ La prueba de contexto completo solo corre cuando `SUPABASE_DB_URL` está definid
 | **Rodrigo Rivera** | ⚙️ Developer |
 | **Mauricio Álvarez** | ⚙️ Developer |
 
+# Tabla de contribución individual — LoyaltyAccess
+
+La tabla de contribución está basada en los issues asignados a cada integrante. El porcentaje corresponde a una distribución igualitaria propuesta por el equipo, no a una medición individual del esfuerzo.
+
+## Contribuciones realizadas
+
+| Integrante       | Contribuciones                                                                                                                                                                                                                                                                   | Issues                                                       |
+|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| Rodrigo Salazar  | Coordinación del equipo, distribución de actividades, elaboración del diagrama de clases y requisitos funcionales. Configuración inicial de Spring Boot, conexión con Supabase, CRUD de usuarios y documentación de sprints.                                                     | \#1, \#2, \#6, \#7, \#19, \#21, \#37, \#41, \#44, \#52, \#54 |
+| José Correa      | Elaboración de requisitos funcionales y diagramas de casos de uso. Desarrollo de la búsqueda de clientes mediante QR, código corto y teléfono, tarjeta digital y pantalla de mostrador para registrar compras y canjear premios. Elaboración y publicación del video de entrega. | \#1, \#2, \#49, \#56, \#71, \#81, \#82, \#83                 |
+| Freddy Correa    | Elaboración de historias de usuario, matriz de trazabilidad de requisitos no funcionales, presentación de avances y documentación de la evolución del producto. Organización de la documentación del repositorio.                                                                | \#4, \#11, \#51, \#57, \#58                                  |
+| Rodrigo Rivera   | Elaboración de requisitos no funcionales, documentación de reuniones y refinamiento de historias de usuario mediante criterios de aceptación.                                                                                                                                    | \#3, \#10, \#48                                              |
+| Mauricio Álvarez | Elaboración de la matriz de trazabilidad de requisitos funcionales, documentación de reuniones, acuerdos y responsabilidades, y elaboración del video descriptivo de la primera entrega.                                                                                         | \#9, \#50, \#53                                              |
+
+## Actividades asignadas para la tercera entrega
+
+| Integrante       | Actividades                                                                                                                                                             | Issues                               | Participación acordada (propuesta) |
+|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------|------------------------------------|
+| Rodrigo Salazar  | Jerarquía de usuarios, seguridad de contraseñas y PIN, acumulación automática de puntos, reversión de canjes y actualización de matrices de trazabilidad.               | \#72, \#73, \#74, \#87, \#92         | 16⅔ %                              |
+| José Correa      | Búsqueda de clientes, tarjeta digital y pantalla de mostrador.                                                                                                          | \#81, \#82, \#83                     | 16⅔ %                              |
+| Freddy Correa    | Panel del dueño, consulta de saldo y premios, historial de movimientos, pruebas de aceptación y respaldo de la base de datos.                                           | \#84, \#90, \#91, \#97, \#98         | 16⅔ %                              |
+| Rodrigo Rivera   | Autenticación por roles, Spring Security, gestión de cajeros, reglas de acumulación, manejo de errores y documentación técnica.                                         | \#75, \#78, \#88, \#96, \#101, \#102 | 16⅔ %                              |
+| Mauricio Álvarez | Registro y aprobación de negocios, generación de tarjetas digitales, canje de premios y panel de administración.                                                        | \#76, \#80, \#89, \#99               | 16⅔ %                              |
+| Salomón Balam    | Suspensión y reactivación de negocios, plantillas de programas de lealtad, notificaciones mediante Observer, despliegue en la nube e integración de la entidad Negocio. | \#77, \#79, \#85, \#86, \#103        | 16⅔ %                              |
+| **Total**        |                                                                                                                                                                         |                                      | **100 %**                          |
+
 </div>
